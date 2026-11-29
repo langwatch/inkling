@@ -12,7 +12,7 @@ Usage:
   TYPESAFE_API_KEY=... python3 jev_slop.py draft.md [--threshold 0.5] [--json] [--docs]
   cat draft.md | python3 jev_slop.py -
 """
-import argparse, json, os, re, sys, time, urllib.request, urllib.error
+import argparse, json, os, re, ssl, sys, time, urllib.request, urllib.error
 
 API = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-latest"
@@ -72,7 +72,38 @@ def paragraphs(text):
     return [p for p in parts if p and not re.fullmatch(r"[-*_#=\s]+", p)]
 
 
+def ca_file(env=None):
+    """The CA bundle to trust beyond the system one, for an egress proxy that re-signs TLS.
+
+    SSL_CERT_FILE is read by OpenSSL itself, so it wins and needs nothing here. Without it, use
+    REQUESTS_CA_BUNDLE, then NODE_EXTRA_CA_CERTS, the first that names an existing file.
+    """
+    env = os.environ if env is None else env
+    if env.get("SSL_CERT_FILE"):
+        return None
+    for name in ("REQUESTS_CA_BUNDLE", "NODE_EXTRA_CA_CERTS"):
+        path = env.get(name)
+        if path and os.path.isfile(path):
+            return path
+    return None
+
+
+def ssl_context(env=None):
+    """System CAs plus ca_file(); urllib still honours HTTPS_PROXY with a custom context."""
+    ctx = ssl.create_default_context()
+    path = ca_file(env)
+    if path:
+        ctx.load_verify_locations(cafile=path)
+    return ctx
+
+
+_SSL = None
+
+
 def ask_jev(state, questions, key, retries=4):
+    global _SSL
+    if _SSL is None:
+        _SSL = ssl_context()
     body = {
         "state": state,
         "model": MODEL,
@@ -86,7 +117,7 @@ def ask_jev(state, questions, key, retries=4):
     )
     for attempt in range(retries):
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with urllib.request.urlopen(req, timeout=60, context=_SSL) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
             if e.code in (429, 529) and attempt < retries - 1:
