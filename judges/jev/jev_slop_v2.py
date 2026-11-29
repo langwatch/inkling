@@ -756,11 +756,37 @@ def jev_tics(units, key, with_ai):
 def v2_score(report, threshold):
     pen = 0.0
     for it in report:
-        pen += sum(SCORE_WEIGHTS.get(k, 1.0) for k, v in it["checks"].items() if v["p"] >= threshold and k not in ADVISORY)
+        if it.get("owner"): continue  # an owner-written line advises only
+        pen += sum(SCORE_WEIGHTS.get(k, 1.0) for k, v in it["checks"].items() if v["p"] >= threshold and k not in it["advisory"])
         pen += SCORE_WEIGHTS["tic"] * sum(1 for k, v in it["tics"].items() if k != "ai_sounding" and v >= threshold)
         pen += SCORE_WEIGHTS["regex"] * len(it["regex"])
     # normalise by length (6 paragraphs = 1 unit) and map smoothly to 0-10, so two bad drafts still get ordered
     return round(10.0 * math.exp(-pen * 6.0 / max(6, len(report)) / 10.0), 2)
+
+
+OWNER = re.compile(r"^\s*<!--\s*inkling-owner\b\s*:?\s*([^>]*?)\s*-->\s*$")
+
+def owner_source_ok(source):
+    """A source names where the owner wrote the line, in at least 3 words, the same bar inkling check uses."""
+    return len(re.findall(r"\w+", source)) >= 3
+
+def take_owners(units):
+    """Strip `<!-- inkling-owner: <source> -->` lines and attach the source to the unit they sit on or above.
+    A marker with a source under 3 words waives nothing and is reported under "owner_marker_invalid"."""
+    out, pending, invalid = [], None, []
+    for u in units:
+        keep = []
+        for line in u["text"].splitlines():
+            m = OWNER.match(line)
+            if m:
+                if owner_source_ok(m.group(1)): pending = m.group(1)
+                else: invalid.append(m.group(1)); pending = None
+            else: keep.append(line)
+        text = "\n".join(keep).strip()
+        if not text: continue
+        out.append({**u, "text": text, "owner": pending})
+        pending = None
+    return out, invalid
 
 
 def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=False, xar_task=None, docs=False,
@@ -769,6 +795,7 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
     copy = is_copy(units) and not script if copy is None else copy
     if copy:  # titles and ad lines: one per line, even without blank lines between them
         units = [{"text": l.strip(), "cue": None, "visual": ""} for u in units for l in u["text"].splitlines() if l.strip()]
+    units, owner_invalid = take_owners(units)
     op, end = opening_ending(units)
     key = os.environ.get("TYPESAFE_API_KEY", "")
     kp = os.path.expanduser("~/.config/typesafe.key")
@@ -817,17 +844,18 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
         checks = {k: v for k, v in named[i].items() if not k.startswith("_")}
         report.append({"n": i + 1, "text": u["text"], "cue": u["cue"],
                        "role": "copy" if copy else "opening" if i in op else "ending" if i == end else "body",
-                       "checks": checks, "advisory": sorted(k for k in checks if k in ADVISORY),
+                       "checks": checks, "advisory": sorted(k for k in checks if k in ADVISORY or u.get("owner")), "owner": u.get("owner"),
                        "extract": named[i].get("_extract"), "probs": named[i].get("_probs"), "narrator": named[i].get("_narrator"),
                        "tics": tics[i], "regex": v1.regex_hits(u["text"])})
     names = (COPY if copy else NAMED) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
     if copy:  # per line: 10 minus 2 per copy flag, so lines can be ranked against each other
         for it in report:
-            it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"] if k not in ADVISORY) - 0.5 * len(it["regex"]))
+            it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"] if k not in it["advisory"]) - (0 if it["owner"] else 0.5 * len(it["regex"])))
     out = {"version": 2, "script": script, "copy": copy, "audience": audience if copy else None, "checks_backend": checks, "threshold": threshold,
            "v2_score": v2_score(report, threshold), "input_tokens": tokens,
-           "named_hits": {k: [it["n"] for it in report if k in it["checks"] and it["checks"][k]["p"] >= threshold] for k in names if k not in ADVISORY},
-           "advisory_hits": {k: [it["n"] for it in report if k in it["checks"] and it["checks"][k]["p"] >= threshold] for k in names if k in ADVISORY},
+           "named_hits": {k: [it["n"] for it in report if k in it["checks"] and k not in it["advisory"] and it["checks"][k]["p"] >= threshold] for k in names if k not in ADVISORY},
+           "advisory_hits": {k: [it["n"] for it in report if k in it["checks"] and k in it["advisory"] and it["checks"][k]["p"] >= threshold] for k in names},
+           "owner_marker_invalid": owner_invalid,
            "paragraphs": report}
     if xar_task:
         sys.path.insert(0, XAR)
@@ -869,19 +897,21 @@ def main():
         print(json.dumps(r, indent=1, ensure_ascii=False)); return
     clean = 0
     for it in r["paragraphs"]:
-        advice = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k in ADVISORY]
-        hits = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k not in ADVISORY]
+        advice = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k in it["advisory"]]
+        hits = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k not in it["advisory"]]
+        why = f"owner-written ({it['owner']})" if it.get("owner") else "advisory, not counted"
         tics = [(k, v) for k, v in it["tics"].items() if v >= a.threshold and k != "ai_sounding"]
         s = it["text"].replace("\n", " ")
+        if it.get("owner"): tics, it["regex"] = [], []  # an owner-written line advises only
         if not hits and not tics and not it["regex"]:
             clean += 1
             if r.get("copy"): print(f"\n[{it['n']} copy 10.0/10] {s}\n    clean")
-            for k, v in advice: print(f"    advice {k} (advisory, not counted): \"{v.get('quote', '')}\"")
+            for k, v in advice: print(f"    advice {k} ({why}): \"{v.get('quote', '')}\"")
             continue
         tag = f" copy {it['line_score']:.1f}/10" if r.get("copy") else (' ' + it['role'] if it['role'] != 'body' else '')
         print(f"\n[{it['n']}{tag}] {s[:160]}{'...' if len(s) > 160 else ''}")
         for k, v in advice:
-            print(f"    advice {k} (advisory, not counted): \"{v.get('quote', '')}\"")
+            print(f"    advice {k} ({why}): \"{v.get('quote', '')}\"")
         for k, v in hits:
             extra = (f": \"{v['quote']}\"" + (f" -> {v['fix']}" if v.get("fix") else "")) if v.get("quote") else f" {v['p']:.2f}"
             print(f"    CHECK  {k}{extra}")
@@ -891,6 +921,8 @@ def main():
             print(f"    tic    {k} {v:.2f}")
         if a.show_ai and "ai_sounding" in it["tics"]:
             print(f"    (ai_sounding {it['tics']['ai_sounding']:.2f}, not scored)")
+    for given in r["owner_marker_invalid"]:
+        print(f"\nowner marker \"{given}\" waives nothing: name where the owner wrote the line in at least 3 words")
     hits = ", ".join(f"{k} {v}" for k, v in r["named_hits"].items() if v) or "none"
     if r.get("copy") and not r.get("audience"):
         print("\n(point 7 wrong_register not checked: pass --audience \"who reads, from where, knowing what, deciding what\")")

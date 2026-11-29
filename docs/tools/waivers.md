@@ -24,6 +24,8 @@ For example `<!-- inkling-owner: his comment on the launch script review, 29 Nov
 
 Under a valid marker, every finding on that block still prints, with `owner-written: <source>`: lint errors turn into warnings and judge flags into advisory ones. Nothing is dropped, so a reviewer sees what the rules would have said. Use it only for his words as he gave them; once you edit a line, the marker no longer applies.
 
+`jev_slop_v2.py` reads the marker too, in `--copy` and in prose: the marker line is not judged, the line under it keeps its flags under `advisory` with `owner` set to the source, and its flags, tics and regex hits don't count toward `line_score`, `v2_score` or `named_hits`. A marker with a source under three words waives nothing and is listed under `owner_marker_invalid`.
+
 The [owner judge](owner-judge.md) reads the same marker on its candidate lines. It tells the judge he wrote the line; it does not make the judge approve it.
 
 ## What check does with it

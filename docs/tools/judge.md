@@ -147,11 +147,14 @@ Some flags print as advisory and never fail, by mode:
 | --- | --- |
 | `unsurprising` | every mode, until it is recalibrated |
 | `concedes_or_hedges`, `writer_side`, `formula_shape`, `crammed_claims`, `wrong_register` | every mode but ads, x and deck |
-| `weak_opening`, `weak_ending`, `fragment_tagline` | script |
+| `weak_opening`, `weak_ending` | script under 3 paragraphs: a single line or a pair has no real opening or ending |
+| `fragment_tagline` under 0.75 | script |
 | `context_gap` | every mode but script, ads, x, deck and landing |
 | every flag on a line under an owner marker | every mode, see [owner-written lines](waivers.md#owner-written-lines) |
 
-In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap` and the `numbers/number-opener` lint rule still fail. On the 162 launch video lines these three flagged the owner's approved lines about as often as his rejected ones (`weak_opening` 29 rejected and 26 approved, `weak_ending` 22 and 30, `fragment_tagline` 7 and 4), so they stay as advice.
+In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap` and the `numbers/number-opener` lint rule always fail. `weak_opening` and `weak_ending` fail only on the first and last paragraph of a script with 3 or more paragraphs: judged on single lines, they flagged the owner's approved launch video lines about as often as his rejected ones. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75: on the 162 training lines, judged one by one, 0.75 flags 6 of 82 rejected lines and 3 of 80 approved ones, and 0.8 flags 2 and 3.
+
+`inkling check --json` and `inkling judge --json` list every named score per line under `scores`, below threshold too, so a flag missing from `fails` and `advisory` can be read at its real score instead of 0.
 
 Scores drift by about 0.03 between runs, so when any score lands within 0.05 of its threshold, Inkling runs Jev a second time. If both runs agree, the verdict stands; if one run is over and the other under, the flag is reported as advisory and does not fail the draft.
 

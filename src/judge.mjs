@@ -91,13 +91,24 @@ export const COPY_MODES = new Set(["ads", "x", "deck"]);
 export const ADVISORY = new Set(["unsurprising"]);
 /** Per mode, flags that advise instead of failing. A spoken script's opening, ending and tagline questions disagreed with the owner on as many lines as they agreed. */
 export const MODE_ADVISORY = { script: new Set(["weak_opening", "weak_ending", "fragment_tagline"]) };
+/** In a script, the opening and ending questions block only on a script of at least this many paragraphs: a single line or a short pair has no real opening or ending to judge. */
+export const SCRIPT_EDGE_PARAGRAPHS = 3;
+/** In a script, a tagline fragment blocks from this score; between its threshold and this, it advises. */
+export const SCRIPT_TAGLINE_BLOCK = 0.75;
 /** context_gap blocks where a viewer meets each line once and cold; elsewhere it advises. */
 const GAP_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
 
-/** Why a flag over its threshold advises instead of failing in this mode, or null when it fails. */
-export function advisoryWhy(flag, mode) {
+/**
+ * Why a flag over its threshold advises instead of failing in this mode, or null when it fails.
+ * `p` is the flag's score and `paragraphs` the number of paragraphs judged, for the script rules.
+ */
+export function advisoryWhy(flag, mode, { p = null, paragraphs = null } = {}) {
   if (ADVISORY.has(flag)) return "advisory until recalibrated";
   if (mode && COPY_FLAGS.has(flag) && !COPY_MODES.has(mode)) return `copy check, advisory in ${mode} mode`;
+  if (mode === "script" && (flag === "weak_opening" || flag === "weak_ending")) {
+    return paragraphs != null && paragraphs >= SCRIPT_EDGE_PARAGRAPHS ? null : `advisory in script mode below ${SCRIPT_EDGE_PARAGRAPHS} paragraphs`;
+  }
+  if (mode === "script" && flag === "fragment_tagline") return p != null && p >= SCRIPT_TAGLINE_BLOCK ? null : `advisory in script mode below ${SCRIPT_TAGLINE_BLOCK}`;
   if (mode && MODE_ADVISORY[mode]?.has(flag)) return `advisory in ${mode} mode`;
   if (mode && flag === "context_gap" && !GAP_MODES.has(mode)) return `advisory in ${mode} mode`;
   return null;
@@ -212,7 +223,7 @@ export function verdict(first, second = null, lines = null, { mode = null, owner
         continue;
       }
       const owner = owners?.get(item.line);
-      const advise = hit && (owner ? `owner-written (${owner})` : advisoryWhy(flag, mode));
+      const advise = hit && (owner ? `owner-written (${owner})` : advisoryWhy(flag, mode, { p, paragraphs: a.length }));
       if (advise) {
         advisory.push({ ...item, why: advise });
         continue;
@@ -224,7 +235,9 @@ export function verdict(first, second = null, lines = null, { mode = null, owner
       } else if (hit) fails.push(item);
     }
   });
-  return { pass: fails.length === 0, fails, advisory, reran: Boolean(second) };
+  // Every named score per line, under threshold too, so a flag missing from fails and advisory reads as its real score, not 0.
+  const all = a.map((line) => ({ n: line.n, line: lines?.[line.n - 1] ?? line.n, scores: line.scores }));
+  return { pass: fails.length === 0, fails, advisory, reran: Boolean(second), scores: all };
 }
 
 export function formatVerdict(v) {

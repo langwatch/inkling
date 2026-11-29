@@ -78,7 +78,7 @@ export function runCheck({ paths, mode, page, audience, context, terms, lang, ho
   const ran = results.filter((r) => r.verdict);
   const judgeFailed = ran.some((r) => !r.verdict.pass);
   if (json) {
-    const judge = { ran: !notRun && ran.length > 0, reason: notRun ?? undefined, files: ran.map((r) => ({ file: r.file, pass: r.verdict.pass, fails: r.verdict.fails, advisory: r.verdict.advisory })) };
+    const judge = { ran: !notRun && ran.length > 0, reason: notRun ?? undefined, files: ran.map((r) => ({ file: r.file, pass: r.verdict.pass, fails: r.verdict.fails, advisory: r.verdict.advisory, scores: r.verdict.scores })) };
     process.stdout.write(JSON.stringify({ mode, audience, findings: all, waived, judge }, null, 1) + "\n");
     if (notRun) process.stderr.write(judgeNotRun(notRun) + "\n");
   } else {

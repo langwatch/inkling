@@ -74,7 +74,7 @@ When the person the video is for writes the story themselves, their draft is the
 
 Put `<!-- inkling-owner: <where they wrote it, and when> -->` above each block that is their words as given, and `inkling check` prints its findings as advisory instead of failing them ([owner-written lines](../tools/waivers.md#owner-written-lines)). A line you rewrote gets no marker.
 
-`inkling check --mode script` treats the judge's opening, ending and tagline questions as advice in a script, because the owner approved lines they flagged as often as he rejected them. Invented scenes (including a staged moment about "you"), mirrored pairs, unnamed sources, number openers and names a cold viewer can't place still fail.
+`inkling check --mode script` judges the opening and ending only on a script of 3 or more paragraphs, and only its first and last paragraph; on a single line or a pair they are advice. A tagline fragment fails from 0.75 and is advice below. Invented scenes (including a staged moment about "you"), mirrored pairs, unnamed sources, number openers and names a cold viewer can't place still fail.
 
 A comment that drops some words drops only those words. "Skip the can and guardrail wording" removes those words from the sentence and keeps the rest of it, including the intro that sentence carried.
 
@@ -86,7 +86,7 @@ Don't concede before a win. "Still, it leaves less behind" says the listener sho
 
 ## Vary how consecutive parts open
 
-Three parts in a row that open on the product name sound like a list read out. Open the second and third on "it", "our model" or a line that ties back, and keep the full name for the part that introduces it.
+Three parts in a row that open on the product name sound like a list read out. Open the second and third on "it", "our model" or a line that ties back, and keep the full name for the part that introduces it. `script/same-part-opener` fails a script where 3 or more paragraphs open on the same name or word. Articles, pronouns, connectives and question words don't count, nor do direction labels such as `**FACE**` or `Facts:`.
 
 ## End on an action that stays true
 

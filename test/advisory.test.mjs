@@ -14,14 +14,24 @@ const SCRIPT = new URL("../judges/jev/jev_slop_v2.py", import.meta.url).pathname
 const para = (checks) => ({ paragraphs: [{ n: 1, text: "A line.", tics: {}, regex: [], checks: Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, { p, quote: "A line." }])) }] });
 const flags = (v) => ({ fails: v.fails.map((f) => f.flag).sort(), advisory: v.advisory.map((f) => f.flag).sort() });
 
-test("in script mode the opening, ending and tagline questions advise; scenes, mirrored pairs, sources and gaps still fail", () => {
-  const report = para({ weak_opening: 0.9, weak_ending: 0.9, fragment_tagline: 0.9, invented_scene: 0.9, mirrored_pair: 0.9, unnamed_source: 0.9, context_gap: 0.9 });
+test("in a script of 3 or more paragraphs the real opening and ending fail; a tagline fails from 0.75", () => {
+  const p = (n, checks) => ({ n, text: "A line.", tics: {}, regex: [], checks: Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, { p: v, quote: "A line." }])) });
+  const three = { paragraphs: [p(1, { weak_opening: 0.9 }), p(2, { fragment_tagline: 0.8 }), p(3, { weak_ending: 0.9, fragment_tagline: 0.7 })] };
+  const v = verdict(three, null, null, { mode: "script" });
+  assert.deepEqual(v.fails.map((f) => [f.n, f.flag]), [[1, "weak_opening"], [2, "fragment_tagline"], [3, "weak_ending"]]);
+  assert.deepEqual(v.advisory.map((f) => [f.n, f.flag, f.why]), [[3, "fragment_tagline", "advisory in script mode below 0.75"]]);
+  const two = { paragraphs: [p(1, { weak_opening: 0.9 }), p(2, { weak_ending: 0.9 })] };
+  assert.deepEqual(verdict(two, null, null, { mode: "script" }).advisory.map((f) => f.why), ["advisory in script mode below 3 paragraphs", "advisory in script mode below 3 paragraphs"]);
+});
+
+test("on a single script line the opening, ending and a mid tagline score advise; scenes, mirrored pairs, sources and gaps still fail", () => {
+  const report = para({ weak_opening: 0.9, weak_ending: 0.9, fragment_tagline: 0.7, invented_scene: 0.9, mirrored_pair: 0.9, unnamed_source: 0.9, context_gap: 0.9 });
   assert.deepEqual(flags(verdict(report, null, null, { mode: "script" })), {
     fails: ["context_gap", "invented_scene", "mirrored_pair", "unnamed_source"],
     advisory: ["fragment_tagline", "weak_ending", "weak_opening"],
   });
   assert.deepEqual(flags(verdict(report, null, null, { mode: "post" })).fails, ["fragment_tagline", "invented_scene", "mirrored_pair", "unnamed_source", "weak_ending", "weak_opening"]);
-  assert.match(formatVerdict(verdict(report, null, null, { mode: "script" })), /jev\/weak_opening {2}advisory: advisory in script mode \(0\.90; threshold 0\.7\)/);
+  assert.match(formatVerdict(verdict(report, null, null, { mode: "script" })), /jev\/weak_opening {2}advisory: advisory in script mode below 3 paragraphs \(0\.90; threshold 0\.7\)/);
 });
 
 test("copy checks fail only in ads, x and deck; unsurprising advises in every mode", () => {
@@ -98,6 +108,25 @@ print(json.dumps({"out": out, "states": states, "t": v2.NARRATOR_THRESHOLDS}))`)
   for (const [k, v] of Object.entries(t)) assert.equal(THRESHOLDS[k], v, k);
 });
 
+test("a line judged alone gets its alone context_gap score from one call, and the verdict lists it under threshold", () => {
+  const r = py(`
+states = []
+def fake(state, qs, key):
+    states.append(state)
+    return {"answers": {k: {"noul": 0.42 if k == "context_gap" else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+out, _ = v2.narrator_checks([{"text": "Project Atlas rewrites it overnight."}], "k")
+print(json.dumps({"out": out, "states": states}))`);
+  assert.equal(r.status, 0, r.stderr);
+  const { out, states } = JSON.parse(r.stdout);
+  assert.equal(states.length, 1);
+  assert.doesNotMatch(states[0], /Context before/);
+  assert.equal(out[0].context_gap.p, 0.42);
+  const v = verdict({ paragraphs: [{ n: 1, text: "Project Atlas rewrites it overnight.", tics: {}, regex: [], checks: { context_gap: out[0].context_gap } }] }, null, [3], { mode: "script" });
+  assert.equal(v.fails.length + v.advisory.length, 0);
+  assert.deepEqual(v.scores, [{ n: 1, line: 3, scores: { context_gap: 0.42 } }]);
+});
+
 test("copy lines get invented_scene and context_gap, each line on its own, and unsurprising never lowers a line's score", () => {
   const r = spawnSync("python3", ["-c", `
 import importlib.util, json, os, sys
@@ -121,4 +150,34 @@ print(json.dumps({"r": r, "seen": seen}))`, SCRIPT], { encoding: "utf8", input: 
   assert.equal(first.line_score, 10 - 1, "invented_scene costs a point, unsurprising none");
   assert.deepEqual(report.advisory_hits.unsurprising, [1, 2]);
   assert.ok(!("unsurprising" in report.named_hits));
+});
+
+test("jev_slop --copy reads the owner marker: that line's flags advise with the source, a short source waives nothing", () => {
+  const r = spawnSync("python3", ["-c", `
+import importlib.util, json, os, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+def fake(state, qs, key):
+    return {"answers": {k: {"noul": 0.9 if k == "invented_scene" else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+os.environ["TYPESAFE_API_KEY"] = "k"
+print(json.dumps(v2.run("-", copy=True, jev=False)))`, SCRIPT], { encoding: "utf8", input: "<!-- inkling-owner: his note in the launch review thread -->\nYour manager forwards you a review.\n<!-- inkling-owner: mine -->\nYour team ships on a Friday night.\n" });
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(r.stdout);
+  assert.deepEqual(report.paragraphs.map((p) => p.text), ["Your manager forwards you a review.", "Your team ships on a Friday night."]);
+  assert.equal(report.paragraphs[0].owner, "his note in the launch review thread");
+  assert.ok(report.paragraphs[0].advisory.includes("invented_scene"));
+  assert.equal(report.paragraphs[1].owner, null);
+  assert.deepEqual(report.named_hits.invented_scene, [2]);
+  assert.deepEqual(report.advisory_hits.invented_scene, [1]);
+  assert.deepEqual(report.owner_marker_invalid, ["mine"]);
+  assert.ok(report.paragraphs[0].line_score > report.paragraphs[1].line_score);
+});
+
+test("script/same-part-opener: three parts opening on one name fail, function words and direction labels do not count", () => {
+  const rules = selectRules();
+  const hits = (text) => lint({ text, mode: "script", rules }).filter((f) => f.rule === "script/same-part-opener");
+  assert.equal(hits("Acme Search reads every ticket.\n\nAcme's model groups them by cause.\n\nAcme sends the top cause each morning.").length, 1);
+  assert.equal(hits("We read every ticket.\n\nWe group them.\n\nWe send the top one.").length, 0);
+  assert.equal(hits("**FACE**\nWe read the ticket.\n\n**FACE**\nIt groups them.\n\n**FACE**\nThen it sends one.").length, 0);
+  assert.equal(hits("Acme reads every ticket.\n\nAcme groups them.").length, 0);
 });

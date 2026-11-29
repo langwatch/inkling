@@ -17,6 +17,7 @@ inkling check script.md --mode script --minutes 3
 | `paragraph-no-connective` | a paragraph inside a part with no connective and no word pointing back to the paragraph before | start with and, but, another, next or a word from the last paragraph |
 | `dangling-back-reference` | an opener such as "A smaller version is" or "This is" that points at a paragraph already gone (also in `deck`) | name the thing again |
 | `impersonal-run` | 6 or more sentences in a row with no we, you, I or let's; the finding gives the run length | bring the listener in |
+| `same-part-opener` | 3 or more paragraphs that open on the same name or word, such as a product name; articles, pronouns, connectives, question words and direction labels (`**FACE**`, `Facts:`) don't count | keep the full name for the part that introduces it, and open the others on "it" or a line that ties back |
 | `fragment` | each verbless fragment, such as "Beige soup."; one per script may carry `<!-- fragment: on purpose -->`; quoted titles and list items are exempt | join it to the sentence before |
 | `label-opener` | an ordinal or count label said as its own sentence or before a colon: "The fourth problem.", "Problem two:" | say what happens: "The model also hedges every claim." |
 | `stiff-logic` (warning) | follows from, it follows that, ergo, thereby, consequently, which implies | say the link the way you would to a friend |

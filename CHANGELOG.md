@@ -5,6 +5,10 @@ What changed in how an agent drives Inkling, newest first, so you can run `inkli
 
 ## 2026-11-29
 
+- In a script, `weak_opening` and `weak_ending` fail again, but only on the first and last paragraph of a script with 3 or more paragraphs; a single line or a pair gets them as advice. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75. See [the pass rule](docs/tools/judge.md#the-pass-rule).
+- New lint rule `script/same-part-opener`: 3 or more paragraphs of a script opening on the same name or word fail. See [script rules](docs/tools/script-rules.md).
+- `inkling check --json` and `inkling judge --json` list every named judge score per line under `scores`, below threshold too. A flag missing from `fails` and `advisory` is no longer read as 0, which is how lone lines looked as if `context_gap` scored 0.
+- `jev_slop_v2.py` reads `<!-- inkling-owner: <source> -->`: the line's flags move to `advisory` with the source, and don't count toward its scores. See [owner-written lines](docs/tools/waivers.md#owner-written-lines).
 - Some judge flags now print as advisory and don't fail the check, by mode: `unsurprising` in every mode until it is recalibrated, the copy checks outside ads, x and deck, and `weak_opening`, `weak_ending` and `fragment_tagline` in a script. Invented scenes, mirrored pairs, number openers and unnamed sources still fail a script. See [the pass rule](docs/tools/judge.md#the-pass-rule).
 - `invented_scene` also catches a staged moment about the viewer ("Your manager forwards you..."), at threshold 0.5. A question about the viewer's own experience or a condition still passes. See [narrator questions](docs/tools/judge.md#narrator-questions).
 - New judge question `context_gap`: a name, number or result a cold viewer can't place. It fails in script, ads, x, deck and landing, and warns elsewhere. The text before a sentence can only clear a gap, never create one. `jev_slop_v2.py --copy` now asks `invented_scene` and `context_gap` of each line too.

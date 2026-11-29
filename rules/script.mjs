@@ -146,6 +146,18 @@ function markedFragment(s, doc) {
   return false;
 }
 
+/** Words that open sentences in normal speech: articles, pronouns, connectives and question words. A part may open on them as often as it likes. */
+const FUNCTION_OPENER = /^(?:the|a|an|i|we|you|it|they|he|she|this|that|these|those|there|here|our|your|my|their|its|his|her|so|and|but|then|now|also|plus|or|yet|because|well|okay|ok|next|still|again|what|why|how|when|where|who|which|if|in|on|at|for|to|with|of|from|by|as|let's|lets|let|each|every|all|some|no|one|most|many|any|is|are|was|were|do|does|did|can|could|will|would|should|have|has)$/;
+
+/** A production direction, not speech: a bold or upper-case label ("**FACE**", "MOTION") or a short label with a colon ("Facts:", "On screen:"). */
+const DIRECTION = /^\s*(?:\*\*[^*\n]+\*\*|__[^_\n]+__|[A-Z][A-Z0-9 -]*[A-Z](?:\s*\([^)\n]*\))?\s*(?:\n|$)|[^\s:]+(?:\s+[^\s:]+){0,2}:(?:\s|$))/;
+
+/** The name or word a part opens on, lower-cased with a possessive dropped, or null for a function word. */
+export function partOpener(sentence) {
+  const w = words(sentence)[0]?.toLowerCase().replace(/['’]s$/, "").replace(/[^\p{L}\p{N}'-]/gu, "");
+  return w && !FUNCTION_OPENER.test(w) ? w : null;
+}
+
 export default [
   {
     id: "no-time-budget",
@@ -459,6 +471,27 @@ export default [
     examples: {
       fail: [{ text: "## The judge prefers the machine\n\nAnd why not ask another AI to grade the writing?", mode: "script" }],
       pass: [{ text: "## The judge prefers the machine\n\nAnd why not ask another AI judge to grade the writing?", mode: "script" }],
+    },
+  },
+  {
+    id: "same-part-opener",
+    modes: SCRIPT,
+    scope: "document",
+    check: (_u, { doc }) => {
+      const by = new Map();
+      for (const b of spokenBlocks(doc)) {
+        if (b.type !== "paragraph" || !b.sentences[0] || DIRECTION.test(b.text)) continue;
+        const w = partOpener(b.sentences[0].clean);
+        if (w) by.set(w, [...(by.get(w) ?? []), b]);
+      }
+      return [...by].filter(([, bs]) => bs.length >= 3).map(([w, bs]) => ({ block: bs[2], index: bs[2].sentences[0].start, match: words(bs[2].sentences[0].clean)[0], note: `${bs.length} parts open on "${w}".` }));
+    },
+    message: "Three or more parts open on the same name or word. Out loud it sounds like a list being read, and the name loses its weight.",
+    fix: "Keep the full name for the part that introduces it. Open the others on \"it\", on what changed, or on a line that ties back to the part before.",
+    source: "docs/process/script-mode.md, part openers: three parts in a row opening on the product name sound like a list read out",
+    examples: {
+      fail: [{ text: "Acme Search reads every ticket.\n\nAcme Search groups them by cause.\n\nAcme Search sends the top cause to the team each morning.", mode: "script" }, { text: "Dashboards show the cost per day.\n\nWe set one up for the support agent.\n\nDashboards also show the slowest calls.\n\nDashboards can be shared with a link.", mode: "script" }],
+      pass: [{ text: "Acme Search reads every ticket.\n\nIt groups them by cause.\n\nThen each morning the top cause goes to the team.", mode: "script" }, { text: "We read every ticket.\n\nWe group them by cause.\n\nWe send the top cause to the team.", mode: "script" }],
     },
   },
   {

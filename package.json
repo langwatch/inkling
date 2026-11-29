@@ -1,6 +1,6 @@
 {
   "name": "@langwatch/inkling",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Content writing framework for agents: goal and audience, reader tests written first, lints, a rule judge, a reader panel and clean eyes.",
   "license": "MIT",
   "type": "module",
