@@ -509,12 +509,12 @@ def is_copy(units):
     return len(lines) >= 2 and all(len(l.split()) <= 25 for l in lines)
 
 
-def _claude_json(prompt, system):
+def _claude_json(prompt, system, max_tokens=4000):
     """tmp/xar-judge/llm.py when the workspace has it, else plain `claude -p` (hosted computers lack xar-judge)."""
     sys.path.insert(0, XAR)
     try:
         import llm
-        return llm.parse_json(llm.claude(prompt, system=system, model=CHECK_MODEL, effort="low", max_tokens=4000))
+        return llm.parse_json(llm.claude(prompt, system=system, model=CHECK_MODEL, effort="low", max_tokens=max_tokens))
     except ImportError:
         import subprocess
         env = {k: v for k, v in os.environ.items() if "ANTHROPIC_API_KEY" not in k}
@@ -656,8 +656,6 @@ def opening_ending(units):
 
 # ---- named checks: Claude backend
 def checks_claude(units, script, op, end):
-    sys.path.insert(0, XAR)
-    import llm
     numbered = "\n\n".join(f"[{i+1}]{' (' + u['cue'] + ')' if u['cue'] else ''} {u['text']}" for i, u in enumerate(units))
     # written_register is a Jev-only question: the Claude extract has no field for it
     names = [k for k in NAMED if k != "written_register" and (script or k != "tells_what_visuals_show")]
@@ -672,7 +670,7 @@ def checks_claude(units, script, op, end):
     last = None
     for _ in range(3):
         try:
-            j = llm.parse_json(llm.claude(prompt, system=CLAUDE_SYS, model=CHECK_MODEL, effort="low", max_tokens=8000))
+            j = _claude_json(prompt, CLAUDE_SYS, max_tokens=8000)
             break
         except Exception as e:
             last = e
