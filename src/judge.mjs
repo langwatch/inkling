@@ -3,6 +3,7 @@
 // Jev is the only paid call inkling makes: about 0.0003 USD per paragraph.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { blankFrontmatter, parse } from "./markdown.mjs";
 import { languageOf } from "./modes.mjs";
 import { dirname, join } from "node:path";
@@ -10,9 +11,22 @@ import { fileURLToPath } from "node:url";
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "judges", "jev", "jev_slop_v2.py");
 
+/**
+ * The Jev key, looked up the way judges/jev/jev_slop.py does: the env vars, then ~/.config/typesafe.key.
+ * Any non-empty value counts: a placeholder that an egress proxy swaps for the real key works too.
+ */
 export function jevKey(env = process.env) {
-  return env.TYPESAFE_API_KEY || env.JEV_SLOP_API_KEY || env.JEV_API_KEY || "";
+  const key = env.TYPESAFE_API_KEY || env.JEV_SLOP_API_KEY || env.JEV_API_KEY;
+  if (key) return key;
+  try {
+    return readFileSync(join(env.HOME || homedir(), ".config", "typesafe.key"), "utf8").trim();
+  } catch {
+    return "";
+  }
 }
+
+/** Where to put the key, named in every message about a missing one. */
+export const KEY_HINT = "set TYPESAFE_API_KEY or JEV_SLOP_API_KEY, or put the key in ~/.config/typesafe.key";
 
 /** Jev judges as the reader described, so who wrote it and where the reader meets it go in too. */
 export function judgeArgs({ file, mode, audience, context, json, copy = false, lang, page }) {
@@ -182,9 +196,15 @@ export function formatVerdict(v) {
 }
 
 function jevJson(args, input, key) {
-  const r = spawnSync("python3", args, { input, env: { ...process.env, TYPESAFE_API_KEY: key }, encoding: "utf8", stdio: ["pipe", "pipe", "inherit"] });
-  if (r.status !== 0) return { error: r.status ?? 2 };
-  return { report: JSON.parse(r.stdout) };
+  const r = spawnSync("python3", args, { input, env: { ...process.env, TYPESAFE_API_KEY: key }, encoding: "utf8", stdio: ["pipe", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 });
+  if (r.error?.code === "ENOENT") return { error: "python3 was not found on PATH", code: 2 };
+  if (r.error) return { error: `the Jev judge could not start (${r.error.message})`, code: 2 };
+  if (r.status !== 0) return { error: `the Jev judge exited ${r.status ?? r.signal}, its error is printed above`, code: r.status ?? 2 };
+  try {
+    return { report: JSON.parse(r.stdout) };
+  } catch {
+    return { error: "the Jev judge printed no report", code: 2 };
+  }
 }
 
 /** A partner or disclosure note ("Written with ACME", "This post is sponsored"): not the lead, so the judge skips it. */
@@ -206,28 +226,41 @@ export function firstScreen(raw, paragraphs = 3) {
   return { text: units.map((u) => u.text).join("\n\n") + "\n", lines: units.map((u) => u.line) };
 }
 
-export function runJudge({ file, mode, audience, context, json, stdin, firstScreen: lead = false, lang, page }) {
-  const key = jevKey();
-  if (!key) {
-    process.stderr.write(
-      `inkling judge: NOT RUN. No Jev key, so these checks did not run: ${KEYLESS_GAP}.\n` +
-        "Set TYPESAFE_API_KEY or JEV_SLOP_API_KEY and run it again; the draft is not checked until it passes.\n",
-    );
-    return 3;
-  }
-  const raw = file === "-" ? stdin() : readFileSync(file, "utf8");
+/**
+ * Judge one text with Jev. Returns { verdict, near, runs }, or { error, code } when the judge did not run.
+ * `file` names the source: a .json file is a prepared report input and is read by the script itself.
+ */
+export function judgeText({ raw, file, mode, audience, context, firstScreen: lead = false, lang, page, key }) {
   const json5 = file.endsWith(".json");
   const { text, lines } = json5 ? { text: raw, lines: null } : lead ? firstScreen(raw) : judgeInput(raw);
   const front = json5 ? {} : parse(raw).frontmatter;
   const args = judgeArgs({ file: json5 ? file : "-", mode, audience, context, json: true, copy: lead, lang: lang ?? front.lang?.value, page: page ?? front.page?.value });
   const input = json5 ? undefined : text;
   const one = jevJson(args, input, key);
-  if (one.error) return one.error;
+  if (one.error) return one;
   const near = nearThreshold(one.report);
   const two = near.length ? jevJson(args, input, key) : null;
-  if (two?.error) return two.error;
-  const v = verdict(one.report, two?.report, lines);
-  if (json) process.stdout.write(JSON.stringify({ ...v, runs: [one.report, two?.report].filter(Boolean) }, null, 1) + "\n");
-  else process.stdout.write(`inkling judge: Jev, mode ${mode}${near.length ? `; reran for ${near.length} score(s) within ${NEAR} of a threshold` : ""}\n\n` + formatVerdict(v));
+  if (two?.error) return two;
+  return { verdict: verdict(one.report, two?.report, lines), near, runs: [one.report, two?.report].filter(Boolean) };
+}
+
+export function runJudge({ file, mode, audience, context, json, stdin, firstScreen: lead = false, lang, page }) {
+  const key = jevKey();
+  if (!key) {
+    process.stderr.write(
+      `inkling judge: NOT RUN. No Jev key, so these checks did not run: ${KEYLESS_GAP}.\n` +
+        `To run it, ${KEY_HINT}. The draft is not checked until it passes.\n`,
+    );
+    return 3;
+  }
+  const raw = file === "-" ? stdin() : readFileSync(file, "utf8");
+  const r = judgeText({ raw, file, mode, audience, context, firstScreen: lead, lang, page, key });
+  if (r.error) {
+    process.stderr.write(`inkling judge: NOT RUN: ${r.error}.\n`);
+    return r.code;
+  }
+  const v = r.verdict;
+  if (json) process.stdout.write(JSON.stringify({ ...v, runs: r.runs }, null, 1) + "\n");
+  else process.stdout.write(`inkling judge: Jev, mode ${mode}${r.near.length ? `; reran for ${r.near.length} score(s) within ${NEAR} of a threshold` : ""}\n\n` + formatVerdict(v));
   return v.pass ? 0 : 1;
 }

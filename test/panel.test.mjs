@@ -145,8 +145,8 @@ test("timings are recorded per layer and summarised", () => {
   panelStart({ draft, readersFile, out });
   answerRound(join(out, "round-1"));
   panelStatus(out);
-  const r = spawnSync(process.execPath, [BIN, "check", draft, "--mode", "post", "--run", out], { encoding: "utf8" });
-  assert.ok([0, 1].includes(r.status));
+  const r = spawnSync(process.execPath, [BIN, "check", draft, "--mode", "post", "--lint-only", "--run", out], { encoding: "utf8" });
+  assert.ok([1, 3].includes(r.status));
   const lines = readFileSync(join(out, "timings.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepEqual(lines.map((l) => l.layer), ["panel-round-1", "check"]);
   const s = timingsSummary([runs]);

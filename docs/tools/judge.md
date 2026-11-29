@@ -8,7 +8,11 @@ inkling judge draft.md --mode post --audience "engineers on Hacker News" --conte
 inkling judge titles.md --mode ads --audience "founders who searched for an agent sandbox"
 ```
 
-Without a key, `inkling judge` prints `NOT RUN`, names the checks that did not run and exits 3: a draft is not checked until the judge passes. The lint tool needs no key, and every `inkling check` run ends with a line saying what it left to the judge.
+`inkling check` runs the judge after the lint, so you don't need to run it on its own. Run `inkling judge` for its extra options: `--first-screen` and `--json` with every Jev score.
+
+Inkling reads the key from `TYPESAFE_API_KEY`, `JEV_SLOP_API_KEY`, `JEV_API_KEY` or `~/.config/typesafe.key`, in that order. Without one, `inkling judge` prints `NOT RUN`, names the checks that did not run and exits 3, and `inkling check` prints `JUDGE NOT RUN` at the top and the bottom and exits 3 on a clean lint. A draft is not checked until the judge passes.
+
+Inkling never checks the key's shape, so a placeholder that an egress proxy swaps for the real key works. The Jev call goes through `HTTPS_PROXY` when it is set. To trust the proxy's certificate authority, set `SSL_CERT_FILE`; without it, the judge adds the file in `REQUESTS_CA_BUNDLE` or else `NODE_EXTRA_CA_CERTS` to the system ones.
 
 Inkling blanks YAML front matter (a leading `---` block such as `minutes: 4.5`) before Jev reads the draft, so the first paragraph Jev judges is the first one a reader sees. Each finding is reported at the source line where its paragraph starts. `--mode script` also turns on the check for narration that describes what the visuals show.
 

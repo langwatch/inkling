@@ -64,7 +64,7 @@ The agent can pick these up at any step. None of them is required to follow the 
 
 | Tool | What it does | Cost |
 | --- | --- | --- |
-| [Lint](docs/tools/lint.md) | flags the phrasing reviewers rejected, with line, reason and fix | free, under a second |
+| [Lint](docs/tools/lint.md) | flags the phrasing reviewers rejected, with line, reason and fix; `inkling check` runs it, then the judge | free, under a second |
 | [Judge](docs/tools/judge.md) | asks Jev, a small paid model, one yes or no question per rule and line, for problems a pattern cannot see | about 0.0003 USD a paragraph, needs an application programming interface (API) key |
 | [Directions](docs/process/5-directions.md) | one fresh writer per lens writes a first screen, readers pick, the best grow into full drafts | Claude subscription |
 | [Reader panel](docs/tools/panel.md) | runs simulated readers from your reader tests, grades their answers, compares versions unlabelled, then one clean-eyes round | Claude subscription |
@@ -77,12 +77,11 @@ The agent can pick these up at any step. None of them is required to follow the 
 Run them from any folder. They need Node 22 or newer:
 
 ```sh
-npx -y @langwatch/inkling@latest check draft.md --mode ads --audience "founders who just searched for an agent sandbox"
-npx -y @langwatch/inkling@latest judge draft.md --mode ads        # needs TYPESAFE_API_KEY and Python 3
+npx -y @langwatch/inkling@latest check draft.md --mode ads --audience "founders who just searched for an agent sandbox"   # lint, then the judge: needs TYPESAFE_API_KEY and Python 3
 npx -y @langwatch/inkling@latest readers panel start draft.md draft.readers.yaml --out runs/launch
 ```
 
-The reader panel runs on a Claude subscription, through Claude Code subagents or `claude -p`, and refuses to start when a paid model provider key is set. The judge is the only tool that needs a paid key.
+The reader panel runs on a Claude subscription, through Claude Code subagents or `claude -p`, and refuses to start when a paid model provider key is set. The judge is the only tool that needs a paid key. `inkling check` runs it after the lint and exits 3 with `JUDGE NOT RUN` when it can't, so don't ship until check exits 0.
 
 Use `@latest` so each run gets the newest rules. Once an hour Inkling also checks for a newer version and prints one line on stderr when there is one, then `inkling whatsnew` tells you what changed; `INKLING_NO_UPDATE=1` turns the check off. For a clone instead (`git clone https://github.com/langwatch/inkling && cd inkling && npm link`), the line says when origin/main is ahead, and you pull.
 
@@ -104,10 +103,17 @@ examples/sandbox-titles/titles.md:5:24  numbers/number-in-title
   why: A bare count in the title reads as a listicle.
   fix: Title the claim; carry the count in the body with its comparison.
 
-2 findings from 2 rules.
+lint: 3 findings from 3 rules, 1 warning (they don't fail the check; keep a warned line only with a reason).
+
+judge (Jev) on examples/sandbox-titles/titles.md, mode ads; reran for 5 score(s) within 0.05 of a threshold:
+line 1  jev/unsurprising  0.88 (threshold 0.75)
+  > # A sandbox runs your agent. ACME puts it to work for your team
+  fix: Find the one thing this reader does not expect and lead with it. If nothing surprises, the piece has no claim yet.
+...
+FAIL: 10 flag(s) over threshold.
 ```
 
-The first title crams two claims into one headline. That is a question of meaning, so the lint leaves it to the judge, which flags it as `jev/crammed_claims`. The fourth title, "You don't need an agent sandbox", gets no finding. The full output is in [output.txt](examples/sandbox-titles/output.txt), and the Jev judge on the same titles is in [judge-output.txt](examples/sandbox-titles/judge-output.txt).
+After the lint, check runs the judge, which reads each title for meaning: the first one is written from our side and says nothing the reader doesn't expect. The fourth title, "You don't need an agent sandbox", gets no finding from either. The full output is in [output.txt](examples/sandbox-titles/output.txt), and `inkling judge` on its own, with every score, is in [judge-output.txt](examples/sandbox-titles/judge-output.txt).
 
 For a landing page, `--mode landing --page <ad|home|product|guide|job>` picks the kind: an ad page, the home page, a product page, a guide, or a page with one job such as pricing. Each kind has its own reader and structure checks, and all of them keep the problem short, without a button, and never show the same visual twice; see [landing pages](docs/process/landing-mode.md). Blog posts use `--mode post`. 
 

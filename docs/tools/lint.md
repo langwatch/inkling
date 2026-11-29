@@ -1,11 +1,22 @@
 # Lint
 
-`inkling check` runs deterministic rules over markdown and prints each finding with its position, the rule id, why the rule exists, the fix and where the rule came from. It makes no network calls and exits 1 when any error remains, so it fits in CI and in an agent's edit loop.
+`inkling check` runs deterministic rules over markdown and prints each finding with its position, the rule id, why the rule exists, the fix and where the rule came from.
+
+Then it runs the [judge](judge.md) on the same files, in every mode but legal, and prints the judge's flags after the lint's.
+
+What the exit code means:
+
+- Exit 0: the lint has no error and the judge ran and passed. Legal mode needs only the lint.
+- Exit 1: the lint found an error or the judge flagged a line.
+- Exit 3: the lint is clean but the judge did not run: no Jev key, a judge error, Python missing, or `--lint-only`. Check prints `JUDGE NOT RUN: <reason>` at the top and the bottom. Don't ship the draft until the judge passes.
+
+`--lint-only` skips the judge for a quick edit loop: the rules run in under a second with no network call. It still exits 3 on a clean lint, so run `check` without it before you ship.
 
 ```sh
 inkling check draft.md --mode post --audience "engineers on Hacker News who build agents"
 inkling check docs/ --mode docs
 cat titles.md | inkling check - --mode ads --json
+inkling check draft.md --mode post --lint-only   # rules only, while you edit
 ```
 
 ## What it reads
@@ -24,7 +35,7 @@ In `.mdx` docs, a sentence carrying a `{/* Founder decision: <reason> */}` comme
 
 ## Errors and warnings
 
-A finding is an error unless its rule says `severity: "warning"`. Warnings print with the word `warning` before the rule id and leave the exit code at 0. They mark a move the guides allow only rarely, so the writer keeps the line only with a reason.
+A finding is an error unless its rule says `severity: "warning"`. Warnings print with the word `warning` before the rule id and don't fail the check. They mark a move the guides allow only rarely, so the writer keeps the line only with a reason.
 
 Today one rule warns: `narrator/question-opener`, a piece that opens with a question. Keep one only when the answer follows in the same line and the reader would ask that question themselves, as in "Laptop shut? It still works". The message says which case the line is in.
 

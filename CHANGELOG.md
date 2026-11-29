@@ -3,6 +3,11 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-11-29
+
+- `inkling check` now runs the Jev judge after the lint, in every mode but legal, and exits 0 only when both pass. When the judge can't run (no Jev key, a judge error, Python missing, or `--lint-only`), check prints `JUDGE NOT RUN: <reason>` at the top and the bottom and exits 3 on a clean lint. Exit 3 means the draft is not checked: don't ship it. Use `--lint-only` only for quick edit loops. See [lint](docs/tools/lint.md).
+- The judge finds the key in `TYPESAFE_API_KEY`, `JEV_SLOP_API_KEY`, `JEV_API_KEY` or `~/.config/typesafe.key`, never checks its shape, goes through `HTTPS_PROXY`, and trusts a proxy CA from `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE` or `NODE_EXTRA_CA_CERTS`. See [judge](docs/tools/judge.md).
+
 ## 2026-11-25
 
 - A script's length goes in the brief before `inkling directions start` and stays as `minutes:` in each version's front matter. See [scripts](docs/process/script-mode.md).

@@ -1,6 +1,12 @@
 inkling check: 1 file, mode ads (marketing, ads, landing copy, titles: a business mind, lead with strengths, never concede)
 audience: founders who just searched for an agent sandbox, deciding whether to click
 
+examples/sandbox-titles/titles.md:1:3  warning headline/mirrored-pair
+  > A sandbox runs your agent. ACME puts it to work for your team
+  why: "X does A. Y does B." in a headline. Most of these were rejected; the ones approved state what the other option costs the reader and take a side, never concede it works.
+  fix: Keep one claim. If you keep the pair, the first half must be the other option's cost, not its strength.
+  from: Rejected "A sandbox runs your agent. ACME puts it to work for your team" (2026-11-07); approved compare titles of the shape "X is <cost>. Laze is <team outcome>." (2026-11-11)
+
 examples/sandbox-titles/titles.md:3:14  contrast/doesnt-need-needs
   > Your agent doesn't need a sandbox. It needs a team.
   why: "Doesn't need X. It needs Y." contrast formula.
@@ -13,5 +19,37 @@ examples/sandbox-titles/titles.md:5:24  numbers/number-in-title
   fix: Title the claim; carry the count in the body with its comparison.
   from: Founder note 2026-10-31 ("never start the sentence with a number", counts as headlines)
 
-2 findings from 2 rules.
-Not checked by the lint: invented scenes, unnamed sources and the other meaning-level checks. Run `inkling judge` (needs a Jev key) before you ship.
+lint: 3 findings from 3 rules, 1 warning (they don't fail the check; keep a warned line only with a reason).
+
+judge (Jev) on examples/sandbox-titles/titles.md, mode ads; reran for 5 score(s) within 0.05 of a threshold:
+line 1  jev/unsurprising  0.88 (threshold 0.75)
+  > # A sandbox runs your agent. ACME puts it to work for your team
+  fix: Find the one thing this reader does not expect and lead with it. If nothing surprises, the piece has no claim yet.
+line 1  jev/writer_side  0.81 (threshold 0.75)
+  > # A sandbox runs your agent. ACME puts it to work for your team
+  fix: Start where the reader is: their task, their search, their problem. Move what we built to the second line or out.
+line 1  jev/formula_shape  0.79 (threshold 0.7)
+  > # A sandbox runs your agent. ACME puts it to work for your team
+  fix: Say the claim plainly in one sentence. Drop the "X does A. Y does B." or "not X, but Y" frame and the number opener.
+line 1  jev/category_headline  0.50, rerun 0.46 (threshold 0.45)
+  > # A sandbox runs your agent. ACME puts it to work for your team
+  fix: Say what the reader gets, not which category the product is in.
+line 3  jev/formula_shape  0.97 (threshold 0.7)
+  > # Your agent doesn't need a sandbox. It needs a team.
+  fix: Say the claim plainly in one sentence. Drop the "X does A. Y does B." or "not X, but Y" frame and the number opener.
+line 3  jev/closer  0.56 (threshold 0.5)
+  > # Your agent doesn't need a sandbox. It needs a team.
+  fix: End on the last real fact, or cut the closer.
+line 3  jev/slogan_equation  0.74 (threshold 0.65)
+  > # Your agent doesn't need a sandbox. It needs a team.
+  fix: Say the checkable claim the equation stands for.
+line 5  jev/writer_side  0.91 (threshold 0.75)
+  > # Dashboards come with 77 ready-made questions
+  fix: Start where the reader is: their task, their search, their problem. Move what we built to the second line or out.
+line 5  jev/formula_shape  0.88 (threshold 0.7)
+  > # Dashboards come with 77 ready-made questions
+  fix: Say the claim plainly in one sentence. Drop the "X does A. Y does B." or "not X, but Y" frame and the number opener.
+line 5  jev/writer_side_line  0.75, rerun 0.76 (threshold 0.75)
+  > # Dashboards come with 77 ready-made questions
+  fix: Start where the reader is: what they get or can do. Move what we built to the second line or out.
+FAIL: 10 flag(s) over threshold.

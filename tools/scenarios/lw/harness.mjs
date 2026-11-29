@@ -195,7 +195,7 @@ export function collect({ messages, work, final, mode, page }) {
   const finalText = existsSync(finalPath) ? readFileSync(finalPath, "utf8") : null;
   let finalCheck = null;
   if (finalText != null) {
-    const args = ["check", final, "--mode", mode, ...(page ? ["--page", page] : [])];
+    const args = ["check", final, "--mode", mode, "--lint-only", ...(page ? ["--page", page] : [])];
     const r = spawnSync(join(INKLING_BIN, "inkling"), args, { cwd: work, encoding: "utf8", env: { ...process.env, INKLING_NO_UPDATE: "1" } });
     finalCheck = { exit: r.status, output: `${r.stdout}${r.stderr}`.slice(-6000) };
   }

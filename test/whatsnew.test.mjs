@@ -43,11 +43,11 @@ test("check prints the notice on stderr, whatsnew clears it", () => {
   const bin = new URL("../bin/inkling.mjs", import.meta.url).pathname;
   const file = join(home, "t.md");
   writeFileSync(file, "# Hi\n\nA short line.\n");
-  const first = spawnSync("node", [bin, "check", file, "--mode", "docs"], { env, encoding: "utf8" });
+  const first = spawnSync("node", [bin, "check", file, "--mode", "docs", "--lint-only"], { env, encoding: "utf8" });
   assert.match(first.stderr, /run `inkling whatsnew`/);
   const wn = spawnSync("node", [bin, "whatsnew"], { env, encoding: "utf8" });
   assert.equal(wn.status, 0);
   assert.match(wn.stdout, /since you last looked/);
-  const again = spawnSync("node", [bin, "check", file, "--mode", "docs"], { env, encoding: "utf8" });
+  const again = spawnSync("node", [bin, "check", file, "--mode", "docs", "--lint-only"], { env, encoding: "utf8" });
   assert.doesNotMatch(again.stderr, /inkling whatsnew/);
 });

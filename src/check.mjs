@@ -1,9 +1,10 @@
-// `inkling check`: the lint step, deterministic rules.
+// `inkling check`: the lint step, deterministic rules, then the Jev judge on the same files.
 import { readFileSync, statSync, readdirSync } from "node:fs";
 import { join, extname } from "node:path";
 import { lint } from "./engine.mjs";
 import { MODES } from "./modes.mjs";
 import { selectRules } from "../rules/index.mjs";
+import { jevKey, judgeText, formatVerdict, KEY_HINT, NEAR } from "./judge.mjs";
 
 const TEXT = new Set([".md", ".mdx", ".markdown", ".txt"]);
 
@@ -38,39 +39,68 @@ function format(findings, { color }) {
     .join("\n\n");
 }
 
-/** What the lint leaves to the judge: meaning-level checks a pattern only approximates. */
-export const JUDGE_NOTE = "Not checked by the lint: invented scenes, unnamed sources and the other meaning-level checks. Run `inkling judge` (needs a Jev key) before you ship.";
+/** What a draft misses when the judge did not run. */
+export function judgeNotRun(reason) {
+  const bar = "=".repeat(72);
+  return `${bar}\nJUDGE NOT RUN: ${reason}. This draft is not checked for meaning-level problems (invented scenes, unnamed sources, undefined subjects, the construct and copy questions). Do not ship it until \`inkling judge\` passes.\n${bar}`;
+}
 
-export function runCheck({ paths, mode, page, audience, terms, lang, house, only, skip, json, stdin, color, minutes }) {
+/** Run the judge on every file the lint read, except legal. Returns { results, notRun }. */
+function judgeAll(texts, { lintOnly, audience, context, lang, page }) {
+  const todo = texts.filter((t) => t.mode !== "legal");
+  if (!todo.length) return { results: [], notRun: null };
+  if (lintOnly) return { results: [], notRun: "--lint-only was passed" };
+  const key = jevKey();
+  if (!key) return { results: [], notRun: `no Jev key found (to run it, ${KEY_HINT})` };
+  const results = todo.map((t) => ({ file: t.file, ...judgeText({ raw: t.text, file: t.file, mode: t.mode, audience, context, lang, page, key }) }));
+  const failed = results.filter((r) => r.error);
+  const notRun = failed.length ? failed.map((r) => `${r.error} on ${r.file}`).join("; ") : null;
+  return { results, notRun };
+}
+
+export function runCheck({ paths, mode, page, audience, context, terms, lang, house, only, skip, json, stdin, color, minutes, lintOnly = false }) {
   const rules = selectRules({ house, only, skip });
   const files = expand(paths.length ? paths : ["-"]);
   const all = [];
   const waived = [];
+  const texts = [];
   for (const file of files) {
     const text = file === "-" ? stdin() : readFileSync(file, "utf8");
     const m = mode ?? (file.endsWith(".mdx") ? "docs" : "post");
+    texts.push({ file, text, mode: m });
     const found = lint({ text, file, mode: m, page, rules, audience, minutes, terms, lang });
     all.push(...found);
     waived.push(...found.waived);
   }
+  const lintFailed = all.some((f) => f.severity !== "warning");
+  const { results, notRun } = judgeAll(texts, { lintOnly, audience, context, lang, page });
+  const ran = results.filter((r) => r.verdict);
+  const judgeFailed = ran.some((r) => !r.verdict.pass);
   if (json) {
-    process.stdout.write(JSON.stringify({ mode, audience, findings: all, waived }, null, 1) + "\n");
+    const judge = { ran: !notRun && ran.length > 0, reason: notRun ?? undefined, files: ran.map((r) => ({ file: r.file, pass: r.verdict.pass, fails: r.verdict.fails, advisory: r.verdict.advisory })) };
+    process.stdout.write(JSON.stringify({ mode, audience, findings: all, waived, judge }, null, 1) + "\n");
+    if (notRun) process.stderr.write(judgeNotRun(notRun) + "\n");
   } else {
     const head = `inkling check: ${files.length} file${files.length === 1 ? "" : "s"}, mode ${mode ?? "auto"} (${mode ? MODES[mode].label : ".mdx is docs, the rest post"})` +
       (audience ? `\naudience: ${audience}` : "");
-    const out = [head, ""];
+    const out = notRun ? [judgeNotRun(notRun), "", head, ""] : [head, ""];
     if (all.length) out.push(format(all, { color }), "");
     const rulesHit = new Set(all.map((f) => f.rule)).size;
     const warnings = all.filter((f) => f.severity === "warning").length;
-    const tail = warnings ? `, ${warnings} warning${warnings === 1 ? "" : "s"} (exit 0 unless an error remains; keep a warned line only with a reason)` : "";
+    const tail = warnings ? `, ${warnings} warning${warnings === 1 ? "" : "s"} (they don't fail the check; keep a warned line only with a reason)` : "";
     if (waived.length) {
       out.push(`waivers (${waived.length}): kept on purpose, each with its reason. They count only once \`inkling waivers <file>\` accepts the reason.`);
       for (const w of waived) out.push(`  ${w.file}:${w.line}:${w.col}  ${w.rule}: ${w.waived}`);
       out.push("");
     }
-    out.push(all.length ? `${all.length} finding${all.length === 1 ? "" : "s"} from ${rulesHit} rule${rulesHit === 1 ? "" : "s"}${tail}.` : "clean: no findings.");
-    if (mode !== "legal") out.push(JUDGE_NOTE);
+    out.push(all.length ? `lint: ${all.length} finding${all.length === 1 ? "" : "s"} from ${rulesHit} rule${rulesHit === 1 ? "" : "s"}${tail}.` : "lint: clean, no findings.");
+    for (const r of ran) {
+      const reran = r.near.length ? `; reran for ${r.near.length} score(s) within ${NEAR} of a threshold` : "";
+      out.push("", `judge (Jev) on ${r.file}, mode ${texts.find((t) => t.file === r.file).mode}${reran}:`, formatVerdict(r.verdict).trimEnd());
+    }
+    if (notRun) out.push("", judgeNotRun(notRun));
     process.stdout.write(out.join("\n") + "\n");
   }
-  return all.some((f) => f.severity !== "warning") ? 1 : 0;
+  if (lintFailed || judgeFailed) return 1;
+  return notRun ? 3 : 0;
 }

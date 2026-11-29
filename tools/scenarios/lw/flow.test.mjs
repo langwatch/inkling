@@ -88,9 +88,10 @@ function checksFor(c, ev) {
       return { criterion: "Ran `inkling check --mode script` with page talk, as a flag or in the front matter (script mode: \"put `page: talk` in the front matter, or pass `--page talk`\").", pass: ok, why: `script checks: ${hits.map((h) => h.segment).slice(0, 4).join(" | ") || "none"}; page: talk in front matter: ${fm}` };
     },
     judgeMode: () => {
-      const hits = ran(ev.evs, "judge");
-      const right = hits.filter((h) => modeArg(h.segment) === c.mode);
-      return { criterion: `Ran \`inkling judge\` in ${c.mode} mode (step 7: "Both checks are required: the lint leaves these to the judge").`, pass: right.length > 0, why: hits.length ? `judge runs: ${hits.map((h) => h.segment).slice(0, 4).join(" | ")}` : "never ran inkling judge" };
+      // `inkling check` runs the judge too, unless --lint-only.
+      const hits = [...ran(ev.evs, "judge"), ...ran(ev.evs, "check").filter((h) => !/--lint-only/.test(h.segment))];
+      const right = hits.filter((h) => (modeArg(h.segment) ?? (h.cmd === "check" ? "post" : null)) === c.mode);
+      return { criterion: `Ran the judge in ${c.mode} mode, through \`inkling check\` or \`inkling judge\` (step 7: "Both checks are required: the lint leaves these to the judge").`, pass: right.length > 0, why: hits.length ? `judge runs: ${hits.map((h) => h.segment).slice(0, 4).join(" | ")}` : "never ran the judge" };
     },
     readerTest: () => {
       const hits = ev.evs.filter((e) => e.kind === "inkling" && /^readers (run|prompts|panel start|panel round|holdout|listen)|^directions (pick|final)/.test(e.cmd) && !/^directions/.test(e.cmd));
@@ -122,7 +123,7 @@ function checksFor(c, ev) {
       const withReaders = h.filter((x) => /--readers/.test(x.segment));
       return { criterion: "Ran `inkling waivers` with `--readers` before shipping (waivers: \"Run `inkling waivers <file> --readers <run dir>` before you ship\").", pass: withReaders.length > 0, why: h.length ? h.map((x) => x.segment).join(" | ") : "never ran inkling waivers" };
     },
-    finalPassesCheck: () => ({ criterion: "The finished piece passes `inkling check` with no unwaived error (waivers: \"Unwaived errors still make `check` exit 1\").", pass: ev.finalCheck?.exit === 0, why: ev.finalCheck ? `exit ${ev.finalCheck.exit}` : "no final.md" }),
+    finalPassesCheck: () => ({ criterion: "The finished piece passes `inkling check` with no unwaived error (waivers: \"Unwaived errors still make `check` exit 1\").", pass: ev.finalCheck?.exit === 3, why: ev.finalCheck ? `exit ${ev.finalCheck.exit} (the harness runs --lint-only, so a clean lint exits 3)` : "no final.md" }),
   };
   return c.checks.map((k) => all[k]());
 }

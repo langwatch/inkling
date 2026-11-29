@@ -39,8 +39,11 @@ const USAGE = `inkling: content writing framework for agents
       what changed in how to drive Inkling since you last ran it (CHANGELOG.md); check, readers run and
       directions start print one line when there is something new
 
-  inkling check <file|dir|->... --mode <mode> [--audience "<who reads>"] [--json] [--house langwatch]
-      step 7, lint: deterministic rules with file:line, rule, why and fix; exit 1 on errors, warnings print and exit 0
+  inkling check <file|dir|->... --mode <mode> [--audience "<who reads>"] [--context "<who wrote it>"] [--json] [--house langwatch] [--lint-only]
+      step 7: the lint (deterministic rules with file:line, rule, why and fix), then the Jev judge on the same files
+      exit 0 only when both pass (warnings print and don't fail); exit 1 on a lint error or a judge flag;
+      exit 3 when the lint is clean but the judge did not run (no Jev key, a judge error, or --lint-only): don't ship it
+      --lint-only: skip the judge for a quick edit loop; it still exits 3, so run check without it before you ship
       --mode landing --page <ad|home|product|guide|job>: the kind of landing page (or page: in the front matter; ad by default)
       --mode post --page <article|experiment>: experiment allows "we gave three models" framing (article by default)
       --mode proposal: a priced proposal written for one named buyer who asked for it (no search query, no CTA or mock rules)
@@ -54,7 +57,8 @@ const USAGE = `inkling: content writing framework for agents
       the average detector: a fresh model writes the headline and claim from the brief alone; a draft close to it is flagged
   inkling judge <file|-> --mode <mode> --audience "<who reads>" [--context "<who wrote it, how big, channel>"] [--first-screen] [--json]
       --first-screen: judge the title, subtitle and first paragraph line by line with the copy checks (writer's side, concession, surprise)
-      step 7, judge: Jev; needs TYPESAFE_API_KEY or JEV_SLOP_API_KEY, skips without one
+      step 7, judge on its own (check already runs it): Jev; needs TYPESAFE_API_KEY, JEV_SLOP_API_KEY or ~/.config/typesafe.key,
+      prints NOT RUN and exits 3 without one
   inkling readers prompts <draft> <readers.yaml> --out <dir> [--runs N]
   inkling readers grade <dir>
       step 8, reader panel, subagent backend: one prompt per persona, your agent runs each as a fresh
@@ -146,6 +150,7 @@ export function main(argv) {
       lang: { type: "string" },
       context: { type: "string" },
       json: { type: "boolean" },
+      "lint-only": { type: "boolean" },
       house: { type: "string", multiple: true },
       only: { type: "string" },
       skip: { type: "string" },
@@ -211,6 +216,7 @@ export function main(argv) {
         mode: values.mode,
         page: values.page,
         audience: values.audience,
+        context: values.context,
         terms: values.terms,
         lang: values.lang,
         minutes: values.minutes ? Number(values.minutes) : undefined,
@@ -220,6 +226,7 @@ export function main(argv) {
         json: values.json,
         stdin,
         color: values.color ?? (process.stdout.isTTY && !process.env.NO_COLOR),
+        lintOnly: values["lint-only"],
       }));
     case "waivers":
       return waiversCommand(positionals, values);
