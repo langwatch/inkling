@@ -14,4 +14,4 @@ Each line of the file is a JSON object holding a line from a script and its labe
 
 ## Status
 
-Status: uncalibrated. The set holds 6 rejected and 2 approved lines from one review of a lesson script, against a bar of 20 approved and 10 rejected. Until it passes, `script/writer-side-opener` stays a warning.
+Status: uncalibrated. The set holds 18 rejected and 15 approved lines from reviews of a lesson script and a launch video script, against a bar of 20 approved and 10 rejected. Two approved launch lines still trip a rule: the owner's own "So," opener (`narrator/so-opener`) and "state of the art" (`banned-words/marketing-hype`), so false positives sit at 13% against a bar of 10%. Until it passes, `script/writer-side-opener` stays a warning.

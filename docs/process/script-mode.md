@@ -68,6 +68,26 @@ Pick examples your listener already knows, and say what each one proved, with th
 
 When a part lists several causes, call each one "one reason" or "the first reason". "The root cause" among six makes the other five sound like a contradiction; if one is the root of the others, say so and show how (the judge's `overclaim` question). Describe training in the past tense, since it is over: "the model was trained to concede", "training rewarded passing tests". What the model does now stays in the present (the judge's `training_tense` question).
 
+## When the owner hands you a draft
+
+When the person the video is for writes the story themselves, their draft is the script. Keep their sentences and their order. Change only grammar, and the facts the sources contradict. Under each part, list every word you changed and why, so the owner can revert any of it. Never add a concept, an example or a scene the draft didn't have, and never rewrite a line because a reader panel or a lint preferred another shape: an owner who sees their story rewritten rejects the whole draft. Their own lines stand even where a rule fires, such as a "So," opener they chose.
+
+A comment that drops some words drops only those words. "Skip the can and guardrail wording" removes those words from the sentence and keeps the rest of it, including the intro that sentence carried.
+
+## Say numbers as what wins
+
+Say a result as what it does, in the unit the listener already uses: "captures 97% of personal information, compared to just 83% with AWS Comprehend". A ratio of what is missed, as in "misses 14 times less than Presidio", makes every tool in the comparison sound broken, ours too. Use the same figure for a competitor in every part of one video: if two benchmarks give two numbers, show the second chart without that number.
+
+Don't concede before a win. "Still, it leaves less behind" says the listener should have expected less; "And it leaves less behind" ties it to the part before.
+
+## Vary how consecutive parts open
+
+Three parts in a row that open on the product name sound like a list read out. Open the second and third on "it", "our model" or a line that ties back, and keep the full name for the part that introduces it.
+
+## End on an action that stays true
+
+A launch video keeps playing for months. End on something a viewer can do on any day, such as "create an account and try it, or book a demo", and avoid a call to action tied to launch week.
+
 ## Check it by ear
 
 `inkling voice script.md` measures the draft against the [talking-voice profile](../voice/profile.md): sentence length and spread, contractions, I, we and you, questions, "then" against "next", and one name per thing. `inkling check script.md --mode script` runs the rules on [script rules](../tools/script-rules.md). Then `inkling readers listen script.md` plays the script to simulated busy viewers in chunks of about 30 seconds and fails on a skip, a listener who lost the thread, or an example they could not explain. See [listen](../tools/listen.md).

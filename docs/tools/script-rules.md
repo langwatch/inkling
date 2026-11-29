@@ -45,4 +45,4 @@ The time budget is the target, but followability beats length: a script may run 
 
 A fragment is a sentence of four words or fewer with no subject and no finite verb. Short replies ("No.", "Agreed.") and imperatives ("Use your judgement.") are speech and never count. Spoken words are paragraphs, list items and quotes; headings and the title are not counted.
 
-`writer-side-opener` stays a warning until the `script` reference set passes [calibration](calibration.md). Today it holds 12 rejected and 6 approved lines, in `modes/script/reference.jsonl`.
+`writer-side-opener` stays a warning until the `script` reference set passes [calibration](calibration.md). Today it holds 18 rejected and 15 approved lines, in `modes/script/reference.jsonl`.

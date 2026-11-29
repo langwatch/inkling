@@ -1,15 +1,16 @@
 {
  "mode": "script",
- "at": "2026-11-08T14:59:57.181Z",
- "approved": 6,
- "rejected": 12,
- "caught": 7,
- "falsePositives": 0,
- "recall": 0.5833333333333334,
- "fpRate": 0,
+ "at": "2026-11-29T11:47:11.889Z",
+ "approved": 15,
+ "rejected": 18,
+ "caught": 9,
+ "falsePositives": 2,
+ "recall": 0.5,
+ "fpRate": 0.13333333333333333,
  "pass": false,
  "why": [
-  "6 approved lines, the bar is 20"
+  "15 approved lines, the bar is 20",
+  "false positives 13% of approved lines, the bar is 10%"
  ],
  "gatingRules": [
   "script/fragment"
