@@ -106,14 +106,14 @@ examples/sandbox-titles/titles.md:5:24  numbers/number-in-title
 lint: 3 findings from 3 rules, 1 warning (they don't fail the check; keep a warned line only with a reason).
 
 judge (Jev) on examples/sandbox-titles/titles.md, mode ads; reran for 5 score(s) within 0.05 of a threshold:
-line 1  jev/unsurprising  0.88 (threshold 0.75)
+line 1  jev/writer_side  0.81 (threshold 0.75)
   > # A sandbox runs your agent. ACME puts it to work for your team
-  fix: Find the one thing this reader does not expect and lead with it. If nothing surprises, the piece has no claim yet.
+  fix: Start where the reader is: their task, their search, their problem. Move what we built to the second line or out.
 ...
 FAIL: 10 flag(s) over threshold.
 ```
 
-After the lint, check runs the judge, which reads each title for meaning: the first one is written from our side and says nothing the reader doesn't expect. The fourth title, "You don't need an agent sandbox", gets no finding from either. The full output is in [output.txt](examples/sandbox-titles/output.txt), and `inkling judge` on its own, with every score, is in [judge-output.txt](examples/sandbox-titles/judge-output.txt).
+After the lint, check runs the judge, which reads each title for meaning: the first one is written from our side. Some judge flags only advise, depending on the mode: `unsurprising` everywhere for now, the copy checks outside ads, x and deck, and the opening and ending questions in a script ([the pass rule](docs/tools/judge.md#the-pass-rule)). The fourth title, "You don't need an agent sandbox", gets no finding from either. The full output is in [output.txt](examples/sandbox-titles/output.txt), and `inkling judge` on its own, with every score, is in [judge-output.txt](examples/sandbox-titles/judge-output.txt).
 
 For a landing page, `--mode landing --page <ad|home|product|guide|job>` picks the kind: an ad page, the home page, a product page, a guide, or a page with one job such as pricing. Each kind has its own reader and structure checks, and all of them keep the problem short, without a button, and never show the same visual twice; see [landing pages](docs/process/landing-mode.md). Blog posts use `--mode post`. 
 

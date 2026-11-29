@@ -12,6 +12,11 @@ const TABLE_SEP = /^\s*\|?[\s:|-]+\|?\s*$/;
 const QUOTE = /^(\s*>\s?)(.*)$/;
 // A waiver: <!-- inkling-waive <rule ids>: <reason> --> (inkling-ignore is the same). The reason is required.
 const IGNORE = /<!--\s*inkling-(?:ignore|waive)(-file)?\s+([^:>]*?)\s*(?::\s*([^>]*?))?\s*-->/;
+// An owner marker: <!-- inkling-owner: <source> --> above a block says the person who signs off the copy wrote or
+// dictated it, and where: the message, call or review it came from. Its flags still print, as advisory.
+const OWNER = /<!--\s*inkling-owner\b\s*:?\s*([^>]*?)\s*-->/;
+/** A source counts when it names where the line came from in at least three words. */
+export const ownerSourceOk = (source) => (source.match(/[\p{L}\p{N}]+/gu) ?? []).length >= 3;
 // MDX module lines: `import { X } from "./x"` and `export const meta = ...` are code, not prose.
 const MDX_MODULE = /^(?:import\s.+\sfrom\s+['"][^'"]+['"]|import\s+['"][^'"]+['"]|export\s+(?:const|let|default|function)\b.*);?\s*$/;
 const LAYOUT_MARKERS = /^\s*(?:\[(?:mock:[^\]]*|problem)\]\s*)+$/i;
@@ -126,6 +131,7 @@ export function parse(text) {
   const blocks = [];
   const fileIgnore = new Map();
   let pendingIgnore = null;
+  let pendingOwner = null;
   let tableIgnore = null;
   let current = null;
   let fence = null;
@@ -142,6 +148,10 @@ export function parse(text) {
     if (pendingIgnore) {
       pendingIgnore.ids.forEach((id) => current.ignore.set(id, pendingIgnore.why));
       pendingIgnore = null;
+    }
+    if (pendingOwner) {
+      current.owner = pendingOwner;
+      pendingOwner = null;
     }
     return current;
   };
@@ -164,6 +174,12 @@ export function parse(text) {
     }
     if (comment) {
       if (line.includes("-->")) comment = false;
+      continue;
+    }
+    const own = line.match(OWNER);
+    if (own) {
+      const source = own[1].trim();
+      pendingOwner = ownerSourceOk(source) ? { source, line: n } : { source: null, given: source, line: n };
       continue;
     }
     const ig = line.match(IGNORE);

@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadProduct } from "./audience.mjs";
 import { retriever, nearestPrompt } from "./owner-nearest.mjs";
+import { ownerSourceOk } from "./markdown.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const OWNER_LINES = join(ROOT, "calibration", "owner-lines.jsonl");
@@ -42,15 +43,15 @@ export function loadOwnerLines(path = OWNER_LINES) {
   });
 }
 
-export function ownerPrompt({ line, kind, product, brief, moment, shots }) {
-  const examples = shots.map((s) => `- [${s.label.toUpperCase()}] (${s.moment ?? `${s.kind}, ${s.product.split(",")[0]}`}) ${JSON.stringify(s.text)}\n  why: ${s.reason}`).join("\n");
-  return `You predict whether the founder who signs off this company's copy approves or rejects a line. He rejects lines a cold reader from the audience would not get at once: words they don't use (insider terms, vendor setting names, acronyms), vague phrases, lines that sound machine-written (stock contrast shapes, mirrored pairs, "your X didn't Y" hooks, dramatic titles, aphorisms), lines told from the writer's side, concessions, worry, feature lists and invented scenes. He approves one plain claim from where the reader is, in words they would say: a plain fact, an offer or a side taken. A plain, ordinary-looking line is what he wants, so never reject a line for being simple, for naming a product the reader knows, or for a comparison that states the other option's cost. Reject only for a reason from the list above. Do not read files or research.
+export function ownerPrompt({ line, kind, product, brief, moment, shots, ownerSource }) {
+  const examples = shots.map((s) => `- [${s.label.toUpperCase()}] (${s.moment ?? `${s.kind}, ${s.product.split(",")[0]}`}${s.owner_source ? "; his own line" : ""}) ${JSON.stringify(s.text)}\n  why: ${s.reason}`).join("\n");
+  return `You predict whether the founder who signs off this company's copy approves or rejects a line. He rejects lines a cold reader from the audience would not get at once: words they don't use (insider terms, vendor setting names, acronyms), vague phrases, lines that sound machine-written (stock contrast shapes, mirrored pairs, "your X didn't Y" hooks, dramatic titles, aphorisms), lines told from the writer's side, concessions, worry, feature lists and invented scenes. He also rejects a line that claims a pain or a habit of the reader that someone who does that job would dispute: a made-up chore, a step they don't take, a slowness they don't feel. He approves one plain claim from where the reader is, in words they would say: a plain fact, an offer or a side taken. A plain, ordinary-looking line is what he wants, so never reject a line for being simple, for naming a product the reader knows, or for a comparison that states the other option's cost. A launch video or launch post may name the product and announce it: saying what is new and what it is called is not the writer's side. A line marked as his own (he wrote or dictated it) is approved unless it states something factually wrong; loose grammar or a run-on sentence in it is fine. Reject only for a reason from the list above. Do not read files or research.
 
 His past verdicts:
 ${examples}
 
 Who reads it: ${product}
-${brief ? `What the piece is: ${brief}\n` : ""}Kind of line: ${kind}${moment ? `\nWhere the reader meets it: ${moment}` : ""}
+${brief ? `What the piece is: ${brief}\n` : ""}Kind of line: ${kind}${moment ? `\nWhere the reader meets it: ${moment}` : ""}${ownerSource ? `\nWho wrote it: the founder himself (${ownerSource})` : ""}
 Line: ${JSON.stringify(line)}
 
 Reply with JSON only:
@@ -75,10 +76,10 @@ export function judgeVersion(items = loadOwnerLines(), method = DEFAULT_METHOD) 
  * The prompt for one line. Examples and neighbours come from the training split only, never the line
  * itself, so a training line is judged leave-one-out and a held-out line never sees another held-out one.
  */
-export function promptFor({ method = DEFAULT_METHOD, line, id, kind, product, brief, moment, items, near }) {
+export function promptFor({ method = DEFAULT_METHOD, line, id, kind, product, brief, moment, items, near, ownerSource }) {
   methodOf(method);
   const train = trainShots(items).filter((s) => s.id !== id);
-  if (method === "fewshot") return ownerPrompt({ line, kind, product, brief, moment, shots: train });
+  if (method === "fewshot") return ownerPrompt({ line, kind, product, brief, moment, shots: train, ownerSource });
   const neighbours = (near ?? retriever(train)).neighbours({ id, text: line, kind, product, moment });
   return nearestPrompt({ line, kind, product, brief, moment, neighbours });
 }
@@ -133,7 +134,7 @@ export function writeCalibration({ out, items = loadOwnerLines(), method = DEFAU
   const near = method === "nearest" ? retriever(trainShots(items)) : undefined;
   const prompts = items.filter((i) => i.split === split).map((it) => {
     const f = join(out, `${it.id}.prompt.md`);
-    writeFileSync(f, promptFor({ method, line: it.text, id: it.id, kind: it.kind, product: it.product, moment: it.moment, items, near }));
+    writeFileSync(f, promptFor({ method, line: it.text, id: it.id, kind: it.kind, product: it.product, moment: it.moment, items, near, ownerSource: it.owner_source }));
     return f;
   });
   writeFileSync(join(out, "manifest.json"), JSON.stringify({ kind: "calibration", method, split, version: judgeVersion(items, method) }, null, 1));
@@ -172,7 +173,29 @@ export function formatCalibration(r) {
 
 /** Candidate lines, one per line of the file; list markers and heading marks are dropped. */
 export function readCandidates(file) {
-  return readFileSync(file, "utf8").split("\n").map((l) => l.replace(/^\s*(?:#+|[-*]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+  return readOwnedCandidates(file).map((c) => c.line);
+}
+
+/**
+ * Candidates with their owner marker: `<!-- inkling-owner: <source> -->` on the line above a candidate says the
+ * founder wrote or dictated it, and where. A marker whose source is under three words doesn't count.
+ */
+export function readOwnedCandidates(file) {
+  const out = [];
+  let owner = null;
+  for (const raw of readFileSync(file, "utf8").split("\n")) {
+    const m = raw.match(/^\s*<!--\s*inkling-owner\b\s*:?\s*([^>]*?)\s*-->\s*$/);
+    if (m) {
+      owner = ownerSourceOk(m[1]) ? m[1].trim() : null;
+      continue;
+    }
+    if (/^\s*<!--.*-->\s*$/.test(raw)) continue;
+    const line = raw.replace(/^\s*(?:#+|[-*]|\d+[.)])\s+/, "").trim();
+    if (!line) continue;
+    out.push({ line, owner });
+    owner = null;
+  }
+  return out;
 }
 
 export function productLine({ product, segments }) {
@@ -184,12 +207,13 @@ export function productLine({ product, segments }) {
 /** Prompts for new lines; examples or neighbours come from the training split, the same as the calibrated judge saw. */
 export function writeTitles({ file, out, product, segments, brief, moment, kind = "title", items = loadOwnerLines(), method = DEFAULT_METHOD }) {
   mkdirSync(out, { recursive: true });
-  const lines = readCandidates(file);
+  const candidates = readOwnedCandidates(file);
+  const lines = candidates.map((c) => c.line);
   const who = productLine({ product, segments });
   const near = method === "nearest" ? retriever(trainShots(items)) : undefined;
-  const prompts = lines.map((line, i) => {
+  const prompts = candidates.map(({ line, owner }, i) => {
     const f = join(out, `line-${i + 1}.prompt.md`);
-    writeFileSync(f, promptFor({ method, line, kind, product: who, brief, moment, items, near }));
+    writeFileSync(f, promptFor({ method, line, kind, product: who, brief, moment, items, near, ownerSource: owner ?? undefined }));
     return f;
   });
   writeFileSync(join(out, "manifest.json"), JSON.stringify({ kind: "titles", method, version: judgeVersion(items, method), lines }, null, 1));

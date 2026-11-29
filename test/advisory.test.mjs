@@ -1,0 +1,124 @@
+// Which judge flags fail and which advise, by mode, and owner-written lines: marked with their source, kept, advisory.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { verdict, formatVerdict, advisoryWhy, judgeInput, ownerLines, THRESHOLDS, REWRITES } from "../src/judge.mjs";
+import { lint } from "../src/engine.mjs";
+import { selectRules } from "../rules/index.mjs";
+import { readOwnedCandidates } from "../src/owner-judge.mjs";
+
+const SCRIPT = new URL("../judges/jev/jev_slop_v2.py", import.meta.url).pathname;
+const para = (checks) => ({ paragraphs: [{ n: 1, text: "A line.", tics: {}, regex: [], checks: Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, { p, quote: "A line." }])) }] });
+const flags = (v) => ({ fails: v.fails.map((f) => f.flag).sort(), advisory: v.advisory.map((f) => f.flag).sort() });
+
+test("in script mode the opening, ending and tagline questions advise; scenes, mirrored pairs, sources and gaps still fail", () => {
+  const report = para({ weak_opening: 0.9, weak_ending: 0.9, fragment_tagline: 0.9, invented_scene: 0.9, mirrored_pair: 0.9, unnamed_source: 0.9, context_gap: 0.9 });
+  assert.deepEqual(flags(verdict(report, null, null, { mode: "script" })), {
+    fails: ["context_gap", "invented_scene", "mirrored_pair", "unnamed_source"],
+    advisory: ["fragment_tagline", "weak_ending", "weak_opening"],
+  });
+  assert.deepEqual(flags(verdict(report, null, null, { mode: "post" })).fails, ["fragment_tagline", "invented_scene", "mirrored_pair", "unnamed_source", "weak_ending", "weak_opening"]);
+  assert.match(formatVerdict(verdict(report, null, null, { mode: "script" })), /jev\/weak_opening {2}advisory: advisory in script mode \(0\.90; threshold 0\.7\)/);
+});
+
+test("copy checks fail only in ads, x and deck; unsurprising advises in every mode", () => {
+  const report = para({ writer_side: 1, crammed_claims: 1, unsurprising: 1 });
+  for (const mode of ["ads", "x", "deck"]) assert.deepEqual(flags(verdict(report, null, null, { mode })), { fails: ["crammed_claims", "writer_side"], advisory: ["unsurprising"] }, mode);
+  for (const mode of ["post", "script", "landing", "docs"]) assert.deepEqual(flags(verdict(report, null, null, { mode })).fails, [], mode);
+  assert.equal(advisoryWhy("unsurprising", null), "advisory until recalibrated");
+});
+
+test("context_gap blocks where a viewer meets a line once and cold, and advises in prose", () => {
+  assert.ok(THRESHOLDS.context_gap && REWRITES.context_gap);
+  for (const mode of ["script", "ads", "x", "deck", "landing"]) assert.equal(advisoryWhy("context_gap", mode), null, mode);
+  for (const mode of ["post", "docs", "message"]) assert.match(advisoryWhy("context_gap", mode), /advisory/, mode);
+});
+
+test("a line under an owner marker with its source keeps every flag, as advisory, naming the source", () => {
+  const raw = "<!-- inkling-owner: his message in the launch review thread, 29 Nov -->\nSo LangWatch reads every conversation.\n\nOn Tuesday your team ships an agent.\n";
+  const owners = ownerLines(raw);
+  assert.deepEqual([...owners], [[2, "his message in the launch review thread, 29 Nov"]]);
+  const { lines } = judgeInput(raw);
+  assert.deepEqual(lines, [2, 4]);
+  const report = { paragraphs: [1, 2].map((n) => ({ n, text: "x", tics: {}, regex: [], checks: { invented_scene: { p: 0.9, quote: "x" } } })) };
+  const v = verdict(report, null, lines, { mode: "script", owners });
+  assert.deepEqual(v.fails.map((f) => f.line), [4]);
+  assert.deepEqual(v.advisory.map((f) => [f.line, f.why]), [[2, "owner-written (his message in the launch review thread, 29 Nov)"]]);
+  const found = lint({ text: raw, mode: "script", rules: selectRules() });
+  const so = found.find((f) => f.rule === "narrator/so-opener");
+  assert.equal(so.severity, "warning");
+  assert.equal(so.owner, "his message in the launch review thread, 29 Nov");
+});
+
+test("an owner marker without a source is an error and waives nothing", () => {
+  const found = lint({ text: "<!-- inkling-owner: mine -->\nSo LangWatch reads every conversation.\n", mode: "script", rules: selectRules() });
+  assert.ok(found.some((f) => f.rule === "inkling/owner-marker" && f.severity === "error"));
+  assert.equal(found.find((f) => f.rule === "narrator/so-opener").severity, "error");
+  assert.equal(ownerLines("<!-- inkling-owner -->\nSo it is.\n").size, 0);
+});
+
+test("Jev never reads inkling comments, and paragraph lines stay where they were", () => {
+  const { text, lines } = judgeInput("<!-- inkling-waive closer: kept -->\nFirst.\n\n<!-- inkling-owner: the owner's call notes, 12 Nov -->\nSecond.\n");
+  assert.ok(!text.includes("inkling-"));
+  assert.deepEqual(lines, [2, 5]);
+});
+
+test("owner judge candidates carry their owner marker only when it names a source", () => {
+  const f = join(mkdtempSync(join(tmpdir(), "inkling-owned-")), "lines.txt");
+  writeFileSync(f, "<!-- inkling-owner: his voice note in the launch thread -->\nHis line\nAn agent line\n<!-- inkling-owner: me -->\nUnsourced line\n");
+  assert.deepEqual(readOwnedCandidates(f), [
+    { line: "His line", owner: "his voice note in the launch thread" },
+    { line: "An agent line", owner: null },
+    { line: "Unsourced line", owner: null },
+  ]);
+});
+
+const py = (body) => spawnSync("python3", ["-c", `
+import importlib.util, json, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+${body}`, SCRIPT], { encoding: "utf8" });
+
+test("context_gap counts the lower of the score with the text before and the sentence alone, so context only clears a gap", () => {
+  const r = py(`
+states = []
+def fake(state, qs, key):
+    states.append((state, sorted(qs)))
+    alone = not state.startswith("Context before")
+    return {"answers": {k: {"noul": (0.9 if alone else 0.95) if k == "context_gap" else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+out, _ = v2.narrator_checks([{"text": "We built a search agent. Project Atlas rewrites it overnight."}], "k")
+print(json.dumps({"out": out, "states": states, "t": v2.NARRATOR_THRESHOLDS}))`);
+  assert.equal(r.status, 0, r.stderr);
+  const { out, states, t } = JSON.parse(r.stdout);
+  assert.equal(out[0].context_gap.p, 0.9);
+  assert.deepEqual(states.filter(([s]) => !s.startsWith("Context")).map(([, q]) => q), [["context_gap", "invented_scene", "undefined_subject", "unnamed_source"], ["context_gap"]]);
+  for (const [k, v] of Object.entries(t)) assert.equal(THRESHOLDS[k], v, k);
+});
+
+test("copy lines get invented_scene and context_gap, each line on its own, and unsurprising never lowers a line's score", () => {
+  const r = spawnSync("python3", ["-c", `
+import importlib.util, json, os, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+seen = []
+def fake(state, qs, key):
+    seen.append([state, sorted(qs)])
+    return {"answers": {k: {"noul": 0.9 if k in ("invented_scene", "unsurprising") else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+os.environ["TYPESAFE_API_KEY"] = "k"
+r = v2.run("-", copy=True, jev=False)
+print(json.dumps({"r": r, "seen": seen}))`, SCRIPT], { encoding: "utf8", input: "Your manager forwards you a review.\nShip agents your team trusts.\n" });
+  assert.equal(r.status, 0, r.stderr);
+  const { r: report, seen } = JSON.parse(r.stdout);
+  const narr = seen.filter(([, q]) => q.includes("context_gap"));
+  assert.equal(narr.length, 2);
+  assert.ok(narr.every(([s]) => s.startsWith("Sentence:")), "each copy line is judged with no text before");
+  const [first] = report.paragraphs;
+  assert.equal(first.checks.invented_scene.p, 1.0);
+  assert.deepEqual(first.advisory, ["unsurprising"]);
+  assert.equal(first.line_score, 10 - 1, "invented_scene costs a point, unsurprising none");
+  assert.deepEqual(report.advisory_hits.unsurprising, [1, 2]);
+  assert.ok(!("unsurprising" in report.named_hits));
+});

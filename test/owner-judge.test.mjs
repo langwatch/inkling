@@ -95,10 +95,15 @@ test("approving the lines he rejected counts against the judge even at high agre
   assert.ok(r.why.some((w) => /approved 5 of 5 lines he rejected/.test(w)));
 });
 
+// Approved in an early cut of a launch script; later in the same review he rejected every sentence opening on "So",
+// which narrator/so-opener enforces. The later verdict wins.
+const SUPERSEDED = new Set(["launch-analytics-022", "launch-analytics-025"]);
+
 test("no lint error fires on a line the owner approved", () => {
   const rules = selectRules();
-  for (const it of items.filter((i) => i.label === "approved")) {
-    const text = ["title", "heading"].includes(it.kind) ? `# ${it.text}` : it.text;
+  for (const it of items.filter((i) => i.label === "approved" && !SUPERSEDED.has(i.id))) {
+    // His own lines carry the owner marker a writer puts above them: their findings stay, as warnings.
+    const text = (it.owner_source ? `<!-- inkling-owner: ${it.owner_source} -->\n` : "") + (["title", "heading"].includes(it.kind) ? `# ${it.text}` : it.text);
     const inPost = it.kind === "lede" || /blog post|video|newsletter|changelog/i.test(it.moment ?? "");
     for (const mode of /\bdeck\b/i.test(it.moment ?? "") ? ["deck"] : inPost ? ["post"] : ["post", "ads"]) {
       const errors = lint({ text, mode, rules }).filter((f) => f.severity !== "warning");
@@ -218,4 +223,17 @@ test("the bar counts approving his rejected lines separately from rejecting his 
   assert.equal(r.pass, false);
   assert.ok(r.why.some((w) => /agrees on 15\/20/.test(w)));
   assert.ok(!r.why.some((w) => /lines he rejected/.test(w)));
+});
+
+test("the few-shot prompt lets a launch name the product, approves the owner's own lines unless wrong, and marks them only with a source", () => {
+  const it = items.find((i) => i.owner_source && i.split === "train");
+  assert.ok(it, "the launch video verdicts carry owner_source on his own lines");
+  const p = promptFor({ line: it.text, id: it.id, kind: it.kind, product: it.product, moment: it.moment, items, ownerSource: it.owner_source });
+  assert.match(p, /may name the product and announce it/);
+  assert.match(p, /approved unless it states something factually wrong/);
+  assert.match(p, /pain or a habit of the reader that someone who does that job would dispute/);
+  assert.match(p, /Who wrote it: the founder himself/);
+  assert.match(p, /; his own line\) /);
+  assert.ok(!promptFor({ line: it.text, id: it.id, kind: it.kind, product: it.product, items }).includes("Who wrote it:"));
+  assert.ok(items.filter((i) => i.moment === "LangWatch launch video").length >= 150);
 });

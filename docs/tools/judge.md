@@ -20,19 +20,22 @@ Inkling blanks YAML front matter (a leading `---` block such as `minutes: 4.5`) 
 
 `judges/jev/jev_slop_v2.py` is a copy of the Content agent's `jev-slop` tool (credits in [credits.md](../credits.md)). Inkling calls it with `--checks jev`, so every question goes to Jev and no other model:
 
-- `--mode ads`, `--mode deck` and `--mode x` turn on copy checks, one flag per point of the analysis in [origin.md](../research/origin.md): unsurprising, concedes or hedges, writer side, formula shape, crammed claims, wrong register.
+- `--mode ads`, `--mode deck` and `--mode x` turn on copy checks, one flag per point of the analysis in [origin.md](../research/origin.md): unsurprising, concedes or hedges, writer side, formula shape, crammed claims, wrong register. Jev also reads a file of short lines as copy in other modes; there the copy flags print as advisory and don't fail the draft. `unsurprising` is advisory in every mode until it is recalibrated: on the launch video lines it scored the owner's approved lines higher than his rejected ones (AUC 0.34).
 - `--mode docs` adds the docs questions: indefinite event openers, artifacts with thinking verbs, statement stacks.
 - `--audience` and `--context` are joined and passed as the reader Jev judges as. A line can pass for the reader it was written for and fail for a lawyer or an investor, because questions such as wrong register are judged against that reader.
 
 ## Narrator questions
 
-In every mode but legal, Jev reads each sentence with the text before it and answers three questions. A flag prints the sentence it found:
+In every mode but legal, Jev reads each sentence with the text before it and answers four questions. A flag prints the sentence it found:
 
 | Flag | Yes for | No for | Severity |
 | --- | --- | --- | --- |
-| `invented_scene` | a made-up moment with an unnamed person or a stock time of the week: "Picture this", "On Tuesday your team ships..., and by Friday someone asks" | a real, dated event with the person named; asking the reader to try something; a plain question or condition | error at 0.4 |
+| `invented_scene` | a made-up moment with an unnamed person or a stock time of the week: "Picture this", "On Tuesday your team ships..., and by Friday someone asks"; a staged moment about the viewer: "Your manager forwards you an angry review" | a real, dated event with the person named; asking the reader to try something; a question about the viewer's own experience; a plain question or condition; a plain step of using the product | error at 0.5 |
 | `unnamed_source` | a claim backed by what an unnamed person or organisation said or found: "A customer told his team", "a firm that certifies AI systems told us", "studies show" | a named, public source; the writer's own claim; our own run | error at 0.8 |
 | `undefined_subject` | an unnamed person or group doing something: "A founder rejected", "Someone asked", "Companies switch" | a definition, a role in a condition, the reader or product as subject, a person introduced earlier | warning at 0.8 |
+| `context_gap` | a name, number or result a cold viewer cannot place: a codename, a setting never introduced, "41% on the hard set" | a name the sentence or the text before explains, a well-known product, the product the piece is about, a pronoun | error at 0.85 in script, ads, x, deck and landing; warning elsewhere |
+
+`context_gap` is asked twice when a sentence has text before it, once with that text and once alone, and the lower score counts. The text before can clear a name it introduced, and can never make a line a gap. `jev_slop_v2.py --copy` and every copy line also get `invented_scene` and `context_gap`, each line judged alone.
 
 These replaced regex rules, because widening a pattern only covers the phrasings already seen. Calibration on 245 sentences (`calibration/jev-narrator.jsonl`, the approved lines of `calibration/regression.jsonl`, the reference voice, and three launch-video scripts kept out of the repo), 2026-11-22, with `judges/jev/calibrate_narrator.py calibration/jev-narrator.jsonl --approved calibration/regression.jsonl --approved docs/voice/reference.md`:
 
@@ -41,6 +44,20 @@ These replaced regex rules, because widening a pattern only covers the phrasings
 | `invented_scene` | 0.4 | 0.90 | 0.95 | 0 (highest approved 0.33) | 1.00, 0.65 |
 | `unnamed_source` | 0.8 | 0.95 | 0.95 | 0 (highest approved 0.74) | 1.00, 0.38 |
 | `undefined_subject` | 0.8 | 1.00 | 0.60 | 0 (highest approved 0.77) | 0.96, 0.55 |
+
+On the same set with the second-person examples added to `invented_scene`, 2026-11-29: at 0.5 precision 1.00 and recall 0.94, no false flag; at 0.45 one negative scored exactly 0.45, so the threshold moved to 0.5. `context_gap` flags none of the 180 sentences at 0.85 that are approved lines.
+
+### Launch video lines
+
+On 2026-11-29 the owner's verdicts on 162 lines of four launch video scripts went in as training data (`calibration/owner-lines.jsonl`, moment "LangWatch launch video"). Every wording and threshold below was picked on them; a separate held-out set was not used for any choice. Each line was judged alone, the way a reviewer pastes one:
+
+| Question | Threshold | His rejected lines flagged | His approved lines flagged |
+| --- | --- | --- | --- |
+| `invented_scene` before the change | 0.4 | 6 of 82 | 0 of 80 |
+| `invented_scene` with second-person scenes | 0.5 | 7 of 82 | 0 of 80 (highest 0.37) |
+| `context_gap`, line alone | 0.85 | 4 of 82 in `inkling check`, 8 asked on its own | 0 of 80 (highest 0.83) |
+
+`context_gap` sits close to his approved lines that name a product feature (0.80 to 0.83), so it only catches codenames and figures with no measure. With a launch script's earlier approved lines as context, one approved line went over 0.85; that is why the line-alone score always counts too.
 
 `undefined_subject` stays a warning: an approved line sits 0.03 under its threshold, inside the run-to-run drift. Its regex, `narrator/undefined-subject` in `inkling check`, stays too: it caught 5 positives Jev scored under 0.8, with no false flag on an approved line. The other two regexes caught nothing Jev missed and were deleted.
 
@@ -124,6 +141,18 @@ What the Content agent found on its labelled sets:
 
 Drafts pass only when no named flag is over its threshold: 0.7 by default, 0.75 for `unsurprising` and `writer_side`, 0.8 for `wrong_register`. There is no 0 to 10 score gate; one bad line fails the draft however clean the rest is. Tic questions stay advisory.
 
+Some flags print as advisory and never fail, by mode:
+
+| Flags | Advisory in |
+| --- | --- |
+| `unsurprising` | every mode, until it is recalibrated |
+| `concedes_or_hedges`, `writer_side`, `formula_shape`, `crammed_claims`, `wrong_register` | every mode but ads, x and deck |
+| `weak_opening`, `weak_ending`, `fragment_tagline` | script |
+| `context_gap` | every mode but script, ads, x, deck and landing |
+| every flag on a line under an owner marker | every mode, see [owner-written lines](waivers.md#owner-written-lines) |
+
+In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap` and the `numbers/number-opener` lint rule still fail. On the 162 launch video lines these three flagged the owner's approved lines about as often as his rejected ones (`weak_opening` 29 rejected and 26 approved, `weak_ending` 22 and 30, `fragment_tagline` 7 and 4), so they stay as advice.
+
 Scores drift by about 0.03 between runs, so when any score lands within 0.05 of its threshold, Inkling runs Jev a second time. If both runs agree, the verdict stands; if one run is over and the other under, the flag is reported as advisory and does not fail the draft.
 
 A real run on [the sandbox titles](../../examples/sandbox-titles/judge-output.txt) shows both cases: eight flags over threshold on the three rejected titles, one split on "Dashboards come with 77 ready-made questions" (0.74, then 0.77), and no flag on "You don't need an agent sandbox".
@@ -147,6 +176,7 @@ Every flag prints its fix:
 | written_register (scripts) | Say it the way you would when talking: "on its own" for "left alone", "so" for "thus" or "therefore", "to" for "in order to". |
 | weak_opening | The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for. |
 | weak_ending | End on the last fact or cut the closer. No moral, summary or product aside. |
+| context_gap | Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them. |
 | dramatic_never | Say it plainly: "cases it didn't look at", not "cases it never looked at". Keep "never" for a real, lasting rule. Part of [No unpacking](../process/6-draft.md#no-unpacking). |
 
 The table is `REWRITES` in `src/judge.mjs`.

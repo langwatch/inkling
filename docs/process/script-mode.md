@@ -72,6 +72,10 @@ When a part lists several causes, call each one "one reason" or "the first reaso
 
 When the person the video is for writes the story themselves, their draft is the script. Keep their sentences and their order. Change only grammar, and the facts the sources contradict. Under each part, list every word you changed and why, so the owner can revert any of it. Never add a concept, an example or a scene the draft didn't have, and never rewrite a line because a reader panel or a lint preferred another shape: an owner who sees their story rewritten rejects the whole draft. Their own lines stand even where a rule fires, such as a "So," opener they chose.
 
+Put `<!-- inkling-owner: <where they wrote it, and when> -->` above each block that is their words as given, and `inkling check` prints its findings as advisory instead of failing them ([owner-written lines](../tools/waivers.md#owner-written-lines)). A line you rewrote gets no marker.
+
+`inkling check --mode script` treats the judge's opening, ending and tagline questions as advice in a script, because the owner approved lines they flagged as often as he rejected them. Invented scenes (including a staged moment about "you"), mirrored pairs, unnamed sources, number openers and names a cold viewer can't place still fail.
+
 A comment that drops some words drops only those words. "Skip the can and guardrail wording" removes those words from the sentence and keeps the rest of it, including the intro that sentence carried.
 
 ## Say numbers as what wins

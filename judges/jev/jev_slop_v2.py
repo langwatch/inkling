@@ -28,6 +28,8 @@ v1 (jev_slop.py) is kept as is. v2 changes (2026-10-13, after he rejected v1's v
       formula_shape         5    "X does A. Y does B.", "not X but Y", number openers (also regexes)
       crammed_claims        6    more than one claim in one line
       wrong_register        7    not the mind(s) this audience needs (only with --audience)
+    unsurprising is advisory (printed as advice, not counted in line_score) until it is recalibrated. Copy lines also
+    get the narrator questions invented_scene and context_gap, each line judged on its own.
   - Optional `--xar --task "..."`: also score with the XAR rubric judge (tmp/xar-judge/judge.py, meta-prompt v2).
 
 Usage:
@@ -142,7 +144,16 @@ NARRATOR_DEFS = {
         "screenshot'. No when the event is real and dated with the person named ('On 4 November Priya, our billing "
         "lead, asked why the bill doubled'); when the reader is asked to try something themselves ('Ask your agent "
         "for its last ten failures and read them'); for a plain question, a condition ('If the bill doubles, the "
-        "alert fires') or a general statement.",
+        "alert fires') or a general statement. Second person counts too: yes when the viewer ('you', 'your "
+        "manager', 'your team', 'your bot') is put in a made-up moment or routine told as fact about them: someone sends "
+        "or asks you something, you open a page and find a problem, your bot has been running for months and now you "
+        "want one answer, or a list of what you do by hand each day. Yes: 'Your manager forwards you an angry review of "
+        "the bot'; 'You ship on Monday, and on Wednesday the error rate triples'; 'Each morning you open the logs, "
+        "scroll for an hour and guess'. No when the sentence asks the viewer about their own experience ('How do you "
+        "find out today?', 'Have you ever...'), uses a condition ('If your agent...', 'When a new bug shows up, "
+        "you...'), invites them to look or try, is a plain step of using a product ('Your admin approves it in "
+        "settings'), or states a general fact about their situation with no staged moment ('Your team ships agents "
+        "every week').",
     "unnamed_source": "The sentence backs a claim with what an unnamed person or organisation said, told, wrote or "
         "found, so the reader can't check it: a testimonial or a finding with no name. A product, an agent, a model "
         "or a judge saying something is not a source, and neither is someone asking a question in a story. Yes: 'A customer told his team the dashboards were useless'; 'One of our users said "
@@ -158,8 +169,25 @@ NARRATOR_DEFS = {
         "is anyone with a project key'); a role in a rule or a condition ('If a user asks for a refund, the agent "
         "hands off'); the reader, the writer or the product as the subject; or a person the text before already "
         "introduced ('We met a founder at the conference. The founder rejected the title').",
+    "context_gap": "The sentence names a thing a viewer hearing it cold cannot place: an internal or project name, a "
+        "feature or setting name the text before never introduced, a person or team never introduced, a number or "
+        "result with no subject it measures, or 'the X' pointing at something never shown ('the second chart', 'that "
+        "score'). Yes: 'Project Atlas rewrites it overnight'; 'Shortcuts mode is now on by default'; 'The sprint "
+        "review made that obvious'; '41% on the hard set'. No when the sentence itself says what the name is ('We "
+        "call it Atlas, our search agent'); when the text before introduced it; for a well-known company, product or "
+        "model; for the product the piece is about; for a pronoun like it or they; or for a plain question or claim "
+        "in everyday words.",
 }
-NARRATOR_THRESHOLDS = {"invented_scene": 0.4, "unnamed_source": 0.8, "undefined_subject": 0.8}
+# invented_scene 0.5 and context_gap 0.85: the launch video lines in calibration/owner-lines.jsonl (docs/tools/judge.md).
+NARRATOR_THRESHOLDS = {"invented_scene": 0.5, "unnamed_source": 0.8, "undefined_subject": 0.8, "context_gap": 0.85}
+# A gap is judged with the text before and with the sentence alone, and the lower score counts: the text before can
+# only clear a name, never make one a gap.
+CONTEXT_FREE = ("context_gap",)
+# Lines judged one by one (copy, titles) get these narrator questions even without --narrator.
+COPY_NARRATOR = ("invented_scene", "context_gap")
+# Flags reported but never counted against a line until they are recalibrated: unsurprising ran backwards on the
+# launch video lines (docs/tools/judge.md).
+ADVISORY = {"unsurprising"}
 NARRATOR_Q = {k: "The text has the context before, then the sentence to judge. Judge only the sentence after "
               f"'Sentence:'. Answer yes only if it has this problem. {d}" for k, d in NARRATOR_DEFS.items()}
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[\"'(A-Z0-9])")
@@ -169,18 +197,27 @@ def narrator_state(before, sentence):
     return (f"Context before: {before[-600:]}\n\n" if before else "") + f"Sentence: {sentence}"
 
 
-def narrator_checks(units, key, questions=None):
-    """Per unit: {flag: {"p": max score, "quote": the sentence}} plus "_narrator": every sentence's scores."""
+def narrator_checks(units, key, questions=None, carry=True):
+    """Per unit: {flag: {"p": max score, "quote": the sentence}} plus "_narrator": every sentence's scores.
+    carry=False starts the text before afresh at each unit, for lines that are judged one by one."""
     qs = questions or NARRATOR_Q
     jobs, before = [], ""
     for i, u in enumerate(units):
+        if not carry: before = ""
         for s in SENTENCE.split(u["text"].replace("\n", " ").strip()):
             s = s.strip()
-            if len(s.split()) >= 3: jobs.append((i, s, before))
+            if len(s.split()) >= 2: jobs.append((i, s, before))
             before = (before + " " + s).strip()
     def one(job):
         r = v1.ask_jev(narrator_state(job[2], job[1]), qs, key)
-        return job, {k: round(v.get("noul", 0.0), 3) for k, v in r["answers"].items()}, r.get("usage", {}).get("input_tokens", 0)
+        probs = {k: round(v.get("noul", 0.0), 3) for k, v in r["answers"].items()}
+        t = r.get("usage", {}).get("input_tokens", 0)
+        free = {k: q for k, q in qs.items() if k in CONTEXT_FREE}
+        if free and job[2]:
+            r2 = v1.ask_jev(narrator_state("", job[1]), free, key)
+            probs.update({k: min(probs[k], round(v.get("noul", 0.0), 3)) for k, v in r2["answers"].items()})
+            t += r2.get("usage", {}).get("input_tokens", 0)
+        return job, probs, t
     out = [{"_narrator": []} for _ in units]
     tokens = 0
     with ThreadPoolExecutor(4) as ex:
@@ -719,7 +756,7 @@ def jev_tics(units, key, with_ai):
 def v2_score(report, threshold):
     pen = 0.0
     for it in report:
-        pen += sum(SCORE_WEIGHTS.get(k, 1.0) for k, v in it["checks"].items() if v["p"] >= threshold)
+        pen += sum(SCORE_WEIGHTS.get(k, 1.0) for k, v in it["checks"].items() if v["p"] >= threshold and k not in ADVISORY)
         pen += SCORE_WEIGHTS["tic"] * sum(1 for k, v in it["tics"].items() if k != "ai_sounding" and v >= threshold)
         pen += SCORE_WEIGHTS["regex"] * len(it["regex"])
     # normalise by length (6 paragraphs = 1 unit) and map smoothly to 0-10, so two bad drafts still get ordered
@@ -746,7 +783,8 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
         # Jev's prose tics (gravitas_closer, rhetorical_question_hook...) misfire on one-line titles: off in copy mode
         ft = ex.submit(jev_tics, units, key, with_ai) if jev and not copy else None
         fn = ex.submit(never_checks, units, key, lang) if key else None
-        fr = ex.submit(narrator_checks, units, key) if key and narrator else None
+        fr = (ex.submit(narrator_checks, units, key) if key and narrator else
+              ex.submit(narrator_checks, units, key, {k: NARRATOR_Q[k] for k in COPY_NARRATOR}, False) if key and copy else None)
         fk = ex.submit(construct_checks, units, key, None, mode, page) if key and constructs else None
         named = fc.result()
         if isinstance(named, tuple): named, t = named; tokens += t
@@ -776,18 +814,20 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
                 else: named[i].update(n)
     report = []
     for i, u in enumerate(units):
+        checks = {k: v for k, v in named[i].items() if not k.startswith("_")}
         report.append({"n": i + 1, "text": u["text"], "cue": u["cue"],
                        "role": "copy" if copy else "opening" if i in op else "ending" if i == end else "body",
-                       "checks": {k: v for k, v in named[i].items() if not k.startswith("_")},
+                       "checks": checks, "advisory": sorted(k for k in checks if k in ADVISORY),
                        "extract": named[i].get("_extract"), "probs": named[i].get("_probs"), "narrator": named[i].get("_narrator"),
                        "tics": tics[i], "regex": v1.regex_hits(u["text"])})
-    names = (COPY if copy else NAMED) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
+    names = (COPY if copy else NAMED) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
     if copy:  # per line: 10 minus 2 per copy flag, so lines can be ranked against each other
         for it in report:
-            it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"]) - 0.5 * len(it["regex"]))
+            it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"] if k not in ADVISORY) - 0.5 * len(it["regex"]))
     out = {"version": 2, "script": script, "copy": copy, "audience": audience if copy else None, "checks_backend": checks, "threshold": threshold,
            "v2_score": v2_score(report, threshold), "input_tokens": tokens,
-           "named_hits": {k: [it["n"] for it in report if k in it["checks"] and it["checks"][k]["p"] >= threshold] for k in names},
+           "named_hits": {k: [it["n"] for it in report if k in it["checks"] and it["checks"][k]["p"] >= threshold] for k in names if k not in ADVISORY},
+           "advisory_hits": {k: [it["n"] for it in report if k in it["checks"] and it["checks"][k]["p"] >= threshold] for k in names if k in ADVISORY},
            "paragraphs": report}
     if xar_task:
         sys.path.insert(0, XAR)
@@ -817,7 +857,7 @@ def main():
     ap.add_argument("--xar", action="store_true", help="also score with the XAR rubric judge (needs --task)")
     ap.add_argument("--task", help="for --xar: genre, sender, reader and the facts the text must carry")
     ap.add_argument("--lang", default="en", help="text language base code (en, pt): picks the word the dramatic_never prefilter looks for")
-    ap.add_argument("--narrator", action="store_true", help="ask the narrator questions (invented scene, unnamed source, undefined subject) per sentence, with the quote")
+    ap.add_argument("--narrator", action="store_true", help="ask the narrator questions (invented scene, unnamed source, undefined subject, context gap) per sentence, with the quote; --copy asks invented scene and context gap even without it")
     ap.add_argument("--constructs", action="store_true", help="ask the construct questions (contrast formulas, closers, hedges...) per paragraph, in one Jev call")
     ap.add_argument("--mode", help="inkling mode: picks the construct questions that belong to it")
     ap.add_argument("--page", help="inkling page kind (article, experiment...): an experiment write-up skips staged_experiment")
@@ -829,15 +869,19 @@ def main():
         print(json.dumps(r, indent=1, ensure_ascii=False)); return
     clean = 0
     for it in r["paragraphs"]:
-        hits = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold]
+        advice = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k in ADVISORY]
+        hits = [(k, v) for k, v in it["checks"].items() if v["p"] >= a.threshold and k not in ADVISORY]
         tics = [(k, v) for k, v in it["tics"].items() if v >= a.threshold and k != "ai_sounding"]
         s = it["text"].replace("\n", " ")
         if not hits and not tics and not it["regex"]:
             clean += 1
             if r.get("copy"): print(f"\n[{it['n']} copy 10.0/10] {s}\n    clean")
+            for k, v in advice: print(f"    advice {k} (advisory, not counted): \"{v.get('quote', '')}\"")
             continue
         tag = f" copy {it['line_score']:.1f}/10" if r.get("copy") else (' ' + it['role'] if it['role'] != 'body' else '')
         print(f"\n[{it['n']}{tag}] {s[:160]}{'...' if len(s) > 160 else ''}")
+        for k, v in advice:
+            print(f"    advice {k} (advisory, not counted): \"{v.get('quote', '')}\"")
         for k, v in hits:
             extra = (f": \"{v['quote']}\"" + (f" -> {v['fix']}" if v.get("fix") else "")) if v.get("quote") else f" {v['p']:.2f}"
             print(f"    CHECK  {k}{extra}")

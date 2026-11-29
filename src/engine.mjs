@@ -144,6 +144,23 @@ export function lint({ text, file = "-", mode = "post", page, rules, audience, m
       }
     }
   }
+  // An owner-written block keeps every finding, as a warning naming its source; a marker with no source is an error.
+  for (const block of doc.blocks) {
+    if (!block.owner) continue;
+    const pos = block.pos(0);
+    if (!block.owner.source) {
+      findings.push({ file, line: block.owner.line, col: 1, rule: "inkling/owner-marker", severity: "error", family: "inkling", excerpt: block.text.replace(/\s+/g, " ").trim().slice(0, 140),
+        message: `An owner marker counts only when it names where the line came from (the message, call or review), in at least three words; got "${block.owner.given}".`,
+        fix: "Write <!-- inkling-owner: <where he wrote or said it, and when> --> above the line, or drop the marker.", source: "docs/tools/waivers.md#owner-written-lines" });
+      continue;
+    }
+    for (const f of findings) {
+      if (f.line < pos.line || f.line > block.parts.at(-1).line || f.owner) continue;
+      if (f.severity !== "warning") f.message += " Advisory: the owner wrote this line.";
+      f.severity = "warning";
+      f.owner = block.owner.source;
+    }
+  }
   const byPos = (a, b) => a.line - b.line || a.col - b.col || a.rule.localeCompare(b.rule);
   const out = dedupe(findings.sort(byPos));
   out.waived = dedupe(waived.sort(byPos));

@@ -11,9 +11,9 @@ LLM judges prefer machine prose over human prose out of the box ([judge bias](..
 
 ## Labels
 
-`calibration/owner-lines.jsonl` holds one verdict per line: `id`, `kind` (title, subtitle, heading, lede, line), `product`, `moment` (where the reader meets it, when known), `text`, `label` (approved or rejected), `reason`, `source` and `split` (train or heldout). Only verdicts the owner gave, with his reason, go in. A line a model liked is not a label.
+`calibration/owner-lines.jsonl` holds one verdict per line: `id`, `kind` (title, subtitle, heading, lede, line), `product`, `moment` (where the reader meets it, when known), `text`, `label` (approved or rejected), `reason`, `source` and `split` (train or heldout), and `owner_source` when he wrote or dictated the line himself. Only verdicts the owner gave, with his reason, go in. A line a model liked is not a label.
 
-The train split is the judges' examples and neighbours. The held-out split is only for scoring. New lines get their split by rule, not by hand: within each label, sort the new ids by the SHA-256 of the id and alternate train, held-out, train. That keeps both labels in both splits, about half each.
+The train split is the judges' examples and neighbours. The held-out split is only for scoring. The 161 launch video verdicts (moment "LangWatch launch video", ids `launch-<video>-<n>`) are all in the train split: their held-out lines are kept outside the repo. Other new lines get their split by rule, not by hand: within each label, sort the new ids by the SHA-256 of the id and alternate train, held-out, train. That keeps both labels in both splits, about half each.
 
 ## Calibrate
 
@@ -36,6 +36,14 @@ inkling titles calibrate --method nearest --split train --out runs/owner-loo --b
 ```
 
 Each training line is judged with itself left out of its own examples or neighbours. The run prints the score and never writes the status.
+
+## What the prompt tells the judge
+
+Besides his verdicts, the few-shot prompt carries the rules his reasons repeat:
+
+- He rejects a line that claims a pain or a habit of the reader that someone who does that job would dispute.
+- A launch video or post may name the product and announce it; that alone is not the writer's side.
+- A line he wrote or dictated is approved unless it states something factually wrong. The prompt marks a line as his only when the verdict has `owner_source`, or when an [owner marker](waivers.md#owner-written-lines) sits above a candidate in `inkling titles prompts`. It still judges the line: he rejects some of his own.
 
 ## Nearest verdicts
 
@@ -72,5 +80,14 @@ The same day 38 more verdicts went in (20 approved, 18 rejected), from his revie
 The nearest prompt was picked from three on the training split (21, 21 and 22 of 40); a rerun of the picked one gave 20 of 40. Giving the model more weight on where the line appears, with six neighbours of each label, gave 17 of 40. The held-out split ran once.
 
 The fewshot judge looks for a flaw in every line and rejects lines he approved. The nearest judge stops doing that and starts approving lines he rejected, so its errors move from one side to the other without going down. The neighbours themselves don't predict his verdict: the label of the single closest training line matches his on 20 of 40. Most misses are the same lines under every prompt ("Laptop shut? It still works", "Sign up for free", "Measure in your own CI"): his reason is a word or a feeling the line shares with no other verdict. About a third of the approved lines are his own lines or rewrites, which no judge reading the text alone can tell.
+
+On 2026-11-29 the 161 launch video verdicts went into the train split (239 verdicts in all, 36 held out), and the prompt gained the three rules above. On the launch video lines, each left out of its own examples:
+
+| Few-shot prompt | Agrees | Approved of his rejected | Rejected of his approved |
+| --- | --- | --- | --- |
+| before the three rules | 129 of 161 (80%) | 15 of 81 | 17 of 80 |
+| with them | 139 of 161 (86%) | 15 of 81 | 7 of 80 |
+
+On the 36 held-out verdicts, after that change: fewshot 25 of 36 (69%), approving 2 of his 18 rejected lines; nearest 26 of 36 (72%), approving 5 of 18. Both stay below the bar and uncalibrated.
 
 The numbers live in `calibration/judges/owner-judge.json` and `calibration/judges/owner-judge-nearest.json`.

@@ -12,6 +12,20 @@ Leave the waiver in the file you ship. An HTML comment doesn't show in rendered 
 
 A waiver covers the rules of `inkling check`. The judge's questions (`jev/...`) don't read waivers, and `inkling waivers` doesn't list them. When you think a judge flag is wrong for a line, say why in your notes and check [known false positives](known-false-positives.md); don't write a waiver for it.
 
+## Owner-written lines
+
+A line the person who signs off the copy wrote or dictated gets a marker on the line before its block, naming where it came from:
+
+```md
+<!-- inkling-owner: <where he wrote or said it, and when> -->
+```
+
+For example `<!-- inkling-owner: his comment on the launch script review, 29 Nov -->`. The source must name the message, call or review in at least three words. A marker with less is an `inkling/owner-marker` error and waives nothing. A line with no marker gets no waiver, whoever wrote it.
+
+Under a valid marker, every finding on that block still prints, with `owner-written: <source>`: lint errors turn into warnings and judge flags into advisory ones. Nothing is dropped, so a reviewer sees what the rules would have said. Use it only for his words as he gave them; once you edit a line, the marker no longer applies.
+
+The [owner judge](owner-judge.md) reads the same marker on its candidate lines. It tells the judge he wrote the line; it does not make the judge approve it.
+
 ## What check does with it
 
 `inkling check` moves a reasoned waiver out of the findings and lists it under `waivers`, with its reason, so a reviewer sees every break. A waiver with no reason stays a finding and says why. Unwaived errors still make `check` exit 1.

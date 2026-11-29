@@ -29,6 +29,7 @@ function format(findings, { color }) {
       [
         `${c(1, `${f.file}:${f.line}:${f.col}`)}  ${f.severity === "warning" ? c(33, `warning ${f.rule}`) : c(31, f.rule)}`,
         f.excerpt ? `  > ${f.excerpt}` : null,
+        f.owner ? `  owner-written: ${f.owner}` : null,
         `  why: ${f.message}`,
         `  fix: ${f.fix}`,
         `  from: ${f.source}`,
@@ -42,7 +43,7 @@ function format(findings, { color }) {
 /** What a draft misses when the judge did not run. */
 export function judgeNotRun(reason) {
   const bar = "=".repeat(72);
-  return `${bar}\nJUDGE NOT RUN: ${reason}. This draft is not checked for meaning-level problems (invented scenes, unnamed sources, undefined subjects, the construct and copy questions). Do not ship it until \`inkling judge\` passes.\n${bar}`;
+  return `${bar}\nJUDGE NOT RUN: ${reason}. This draft is not checked for meaning-level problems (invented scenes, unnamed sources, undefined subjects, context gaps, the construct and copy questions). Do not ship it until \`inkling judge\` passes.\n${bar}`;
 }
 
 /** Run the judge on every file the lint read, except legal. Returns { results, notRun }. */

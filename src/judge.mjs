@@ -59,23 +59,52 @@ export function paragraphLines(text) {
   return out;
 }
 
-/** What Jev reads: the text with its front matter blanked, so line 1 is never `---\nminutes: 4.5`. */
+/**
+ * What Jev reads: the text with its front matter blanked, so line 1 is never `---\nminutes: 4.5`, and
+ * whole-line inkling comments (waivers, owner markers) emptied, so Jev never reads them as prose.
+ */
 export function judgeInput(text) {
-  const clean = blankFrontmatter(text);
+  const clean = blankFrontmatter(text).replace(/^[ \t]*<!--\s*inkling-[^\n]*-->[ \t]*$/gm, "");
   return { text: clean, lines: paragraphLines(clean) };
+}
+
+/** Source line of each block under a valid owner marker, mapped to the marker's source. */
+export function ownerLines(raw) {
+  const out = new Map();
+  for (const b of parse(raw).blocks) if (b.owner?.source) out.set(b.pos(0).line, b.owner.source);
+  return out;
 }
 
 /** Per-flag thresholds. A draft passes only when no named flag is over its threshold. */
 // The narrator questions are asked per sentence in every mode but legal; thresholds from calibration/jev-narrator.jsonl (docs/tools/judge.md).
-export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.4, unnamed_source: 0.8, undefined_subject: 0.8,
+export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.5, unnamed_source: 0.8, undefined_subject: 0.8, context_gap: 0.85,
   // Construct questions, one Jev call per paragraph; thresholds from calibration/jev-constructs.jsonl (docs/research/rule-audit.md).
   mirrored_pair: 0.45, rule_of_three: 0.7, negative_quantity: 0.9, modal_hedge: 0.5, signpost: 0.9, fake_epiphany: 0.35, closer: 0.5, engagement_bait: 0.95, vague_group: 0.95, personified_abstraction: 0.7, training_tense: 0.45, concession: 0.9, clipped_condition: 0.75, stating_priors: 0.85, slogan_equation: 0.65, instruction_register: 0.8,
   // The second batch reads each paragraph with the one before; questions outside the mode are not asked.
   tense_mismatch: 0.4, lecture_turn: 0.85, overclaim: 0.85, shorthand_heading: 0.6, dramatic_heading: 0.85, narrated_flow: 0.65, guide_preamble: 0.95, category_headline: 0.45, writer_side_line: 0.75, crammed_headline: 0.9, lede_shape: 0.75, number_no_meaning: 0.9, dangling_reference: 0.85, elegant_variation: 0.75, colon_list: 0.9, aside_jump: 0.4, docs_scene_opener: 0.85, timeline_when: 0.8, fragment_tagline: 0.65, staged_experiment: 0.55, known_mechanism: 0.85 };
 /** Flags that warn: over threshold, they are reported but never fail the draft, because an approved line scores within 0.1 of the threshold. */
 export const WARN = new Set(["undefined_subject", "signpost", "engagement_bait", "concession", "instruction_register", "tense_mismatch", "guide_preamble", "number_no_meaning", "dangling_reference", "elegant_variation", "colon_list", "known_mechanism"]);
+/** The copy checks: they block only in the modes written as copy, and advise in the rest. */
+export const COPY_FLAGS = new Set(["unsurprising", "concedes_or_hedges", "writer_side", "formula_shape", "crammed_claims", "wrong_register"]);
+export const COPY_MODES = new Set(["ads", "x", "deck"]);
+/** Flags that advise in every mode until they are recalibrated: unsurprising ran backwards on the launch video lines. */
+export const ADVISORY = new Set(["unsurprising"]);
+/** Per mode, flags that advise instead of failing. A spoken script's opening, ending and tagline questions disagreed with the owner on as many lines as they agreed. */
+export const MODE_ADVISORY = { script: new Set(["weak_opening", "weak_ending", "fragment_tagline"]) };
+/** context_gap blocks where a viewer meets each line once and cold; elsewhere it advises. */
+const GAP_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
+
+/** Why a flag over its threshold advises instead of failing in this mode, or null when it fails. */
+export function advisoryWhy(flag, mode) {
+  if (ADVISORY.has(flag)) return "advisory until recalibrated";
+  if (mode && COPY_FLAGS.has(flag) && !COPY_MODES.has(mode)) return `copy check, advisory in ${mode} mode`;
+  if (mode && MODE_ADVISORY[mode]?.has(flag)) return `advisory in ${mode} mode`;
+  if (mode && flag === "context_gap" && !GAP_MODES.has(mode)) return `advisory in ${mode} mode`;
+  return null;
+}
+
 /** The checks a run without a Jev key leaves undone, named so the gap is never silent. */
-export const KEYLESS_GAP = "invented scenes, unnamed sources, undefined subjects, dramatic \"never\", the construct questions and the copy and prose checks";
+export const KEYLESS_GAP = "invented scenes, unnamed sources, undefined subjects, context gaps, dramatic \"never\", the construct questions and the copy and prose checks";
 /** A score this close to its threshold gets a second run; a split between the runs is advisory. */
 export const NEAR = 0.05;
 const NAMED = new Set(["unsurprising", "concedes_or_hedges", "writer_side", "formula_shape", "crammed_claims", "wrong_register",
@@ -97,7 +126,8 @@ export const REWRITES = {
   written_register: "Say it the way you would when talking: \"on its own\" for \"left alone\", \"so\" for \"thus\" or \"therefore\", \"to\" for \"in order to\".",
   weak_opening: "The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for.",
   weak_ending: "End on the last fact or cut the closer. No moral, summary or product aside.",
-  invented_scene: "Use a real case with the person named and the date, or ask the plain question the reader would ask. A made-up moment with an unnamed person reads as a fabricated specific.",
+  context_gap: "Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them.",
+  invented_scene: "Use a real case with the person named and the date, or ask the plain question the reader would ask. A made-up moment with an unnamed person, or a staged moment about \"you\", reads as a fabricated specific.",
   unnamed_source: "Use a named, public case, or say the claim yourself.",
   undefined_subject: "Name who it was, or make the reader, the writer or the product the subject.",
   mirrored_pair: "Say the idea once, as one plain sentence. Two mirrored halves read as a slogan.",
@@ -161,8 +191,12 @@ export function nearThreshold(report) {
   return scores(report).flatMap((l) => Object.entries(l.scores).filter(([k, v]) => Math.abs(v - thresholdOf(k)) <= NEAR).map(([k]) => `${l.n}:${k}`));
 }
 
-/** Pass, fail and advisory flags from one run, or two when the first had scores near a threshold. */
-export function verdict(first, second = null, lines = null) {
+/**
+ * Pass, fail and advisory flags from one run, or two when the first had scores near a threshold.
+ * `mode` turns the flags that advise in it into advisory ones; `owners` maps a source line to the
+ * owner marker above it, and every flag on that line advises with the source named.
+ */
+export function verdict(first, second = null, lines = null, { mode = null, owners = null } = {}) {
   const a = scores(first);
   const b = second ? scores(second) : null;
   const fails = [], advisory = [];
@@ -175,6 +209,12 @@ export function verdict(first, second = null, lines = null) {
       const item = { n: line.n, line: lines?.[line.n - 1] ?? line.n, text: line.quotes?.[flag] ?? line.text, flag, p, threshold: thr, fix: REWRITES[flag] };
       if (hit && WARN.has(flag)) {
         advisory.push({ ...item, why: "warning" });
+        continue;
+      }
+      const owner = owners?.get(item.line);
+      const advise = hit && (owner ? `owner-written (${owner})` : advisoryWhy(flag, mode));
+      if (advise) {
+        advisory.push({ ...item, why: advise });
         continue;
       }
       if (near && p2 != null) {
@@ -190,7 +230,8 @@ export function verdict(first, second = null, lines = null) {
 export function formatVerdict(v) {
   const out = [];
   for (const f of v.fails) out.push(`line ${f.line ?? f.n}  jev/${f.flag}  ${f.p.toFixed(2)}${f.p2 != null ? `, rerun ${f.p2.toFixed(2)}` : ""} (threshold ${f.threshold})`, `  > ${f.text}`, `  fix: ${f.fix}`);
-  for (const f of v.advisory) out.push(`line ${f.line ?? f.n}  ${f.why === "warning" ? "warning " : ""}jev/${f.flag}  ${f.why === "warning" ? `${f.p.toFixed(2)} (threshold ${f.threshold})` : `advisory: ${f.why} (${f.p.toFixed(2)}, ${f.p2.toFixed(2)}; threshold ${f.threshold})`}`, `  > ${f.text}`, `  fix: ${f.fix}`);
+  const score = (f) => (f.p2 != null ? `${f.p.toFixed(2)}, ${f.p2.toFixed(2)}` : f.p.toFixed(2));
+  for (const f of v.advisory) out.push(`line ${f.line ?? f.n}  ${f.why === "warning" ? "warning " : ""}jev/${f.flag}  ${f.why === "warning" ? `${f.p.toFixed(2)} (threshold ${f.threshold})` : `advisory: ${f.why} (${score(f)}; threshold ${f.threshold})`}`, `  > ${f.text}`, `  fix: ${f.fix}`);
   out.push(v.pass ? `PASS: no named flag over its threshold${v.advisory.length ? `, ${v.advisory.length} advisory` : ""}${v.reran ? " (reran lines near a threshold)" : ""}.` : `FAIL: ${v.fails.length} flag(s) over threshold.`);
   return out.join("\n") + "\n";
 }
@@ -241,7 +282,8 @@ export function judgeText({ raw, file, mode, audience, context, firstScreen: lea
   const near = nearThreshold(one.report);
   const two = near.length ? jevJson(args, input, key) : null;
   if (two?.error) return two;
-  return { verdict: verdict(one.report, two?.report, lines), near, runs: [one.report, two?.report].filter(Boolean) };
+  const owners = json5 || lead ? null : ownerLines(raw);
+  return { verdict: verdict(one.report, two?.report, lines, { mode, owners }), near, runs: [one.report, two?.report].filter(Boolean) };
 }
 
 export function runJudge({ file, mode, audience, context, json, stdin, firstScreen: lead = false, lang, page }) {
