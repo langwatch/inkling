@@ -1,0 +1,15 @@
+// Plain contrasts in one sentence ('A, but B' / 'A, mas B'): negatives for the copy questions formula_shape and crammed_claims. Written for calibration. The positives are the contrast_formula and mirrored_pair rows of calibration/jev-constructs.jsonl and the formula rejects in calibration/owner-lines.jsonl.
+{"id": "pc-0", "text": "Everyone got productive, but collaborating got hard.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-1", "text": "Everyone got faster, but working together got harder.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-2", "text": "Todo mundo ficou produtivo, mas ficou difícil colaborar.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-3", "text": "The model got cheaper, but the answers got worse.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-4", "text": "We cut the price in half, but sales stayed flat.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-5", "text": "Usage tripled last quarter, but revenue stayed flat.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-6", "text": "Each engineer has their own agent, but the team can't see what the others did.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-7", "text": "O modelo ficou mais barato, mas as respostas pioraram.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-8", "text": "A equipe cresceu, mas as entregas atrasaram.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-9", "text": "Os testes passam, mas o cliente continua reclamando.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-10", "text": "Your agents ship code every day, but no one reviews what they wrote.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-11", "text": "The dashboard shows every trace, but finding the failing one still takes an hour.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-12", "text": "Cada pessoa tem um agente, mas ninguém enxerga o que o agente do outro fez.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}
+{"id": "pc-13", "text": "Setup takes a minute, but the agent keeps working for months.", "labels": [], "questions": ["formula_shape", "crammed_claims"]}

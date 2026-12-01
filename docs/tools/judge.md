@@ -21,6 +21,7 @@ Inkling blanks YAML front matter (a leading `---` block such as `minutes: 4.5`) 
 `judges/jev/jev_slop_v2.py` is a copy of the Content agent's `jev-slop` tool (credits in [credits.md](../credits.md)). Inkling calls it with `--checks jev`, so every question goes to Jev and no other model:
 
 - `--mode ads`, `--mode deck` and `--mode x` turn on copy checks, one flag per point of the analysis in [origin.md](../research/origin.md): unsurprising, concedes or hedges, writer side, formula shape, crammed claims, wrong register. Jev also reads a file of short lines as copy in other modes; there the copy flags print as advisory and don't fail the draft. `unsurprising` is advisory in every mode until it is recalibrated: on the launch video lines it scored the owner's approved lines higher than his rejected ones (AUC 0.34).
+- `formula_shape` and `crammed_claims` pass one sentence that states a situation and its catch with an ordinary "but" or "mas" ("The team doubled, but shipping got slower"). That is the fix `contrast_and` asks for, so it must not fail a copy check. "Not X, but Y" corrections and halves that mirror each other's words still count as formulas. See [plain contrasts in copy](#plain-contrasts-in-copy).
 - `--mode proposal` adds `problem_opening`, asked of the first heading with the lede under it: does it state a problem instead of the outcome the buyer gets? It is advisory until it is calibrated. See [proposals](../process/proposal-mode.md#the-opening).
 - `--mode docs` adds the docs questions: indefinite event openers, artifacts with thinking verbs, statement stacks.
 - `--audience` and `--context` are joined and passed as the reader Jev judges as. A line can pass for the reader it was written for and fail for a lawyer or an investor, because questions such as wrong register are judged against that reader.
@@ -64,6 +65,21 @@ Calibration on 2026-12-01 with `judges/jev/calibrate_narrator.py calibration/jev
 | 0.8 | 1.00 | 0.76 | 0 | 0 |
 
 The threshold is 0.8. The one approved line over 0.7 is a spoken line in the reference voice that does join a contrast with "and" (0.73). The highest of the 80 approved launch video lines is 0.57, on "..., and of course, at a much higher price". The highest negative in the contrast file is 0.44. Misses are contrasts with no direction word, such as "each engineer has their own agent, and the team lost track of what runs where" (0.32).
+
+### Plain contrasts in copy
+
+On 2026-12-01 `formula_shape` flagged "Everyone got faster, but working together got harder" at 0.90 in ads mode, so the line `contrast_and` asks for failed another check. Both copy questions now say that one situation and its catch, joined by "but" or "mas", is neither a formula nor two claims.
+
+The set: 35 positives (the `contrast_formula` and `mirrored_pair` rows of `calibration/jev-constructs.jsonl` and the two formula rejects in `calibration/owner-lines.jsonl`) and 106 negatives (the 12 construct negatives, the 80 approved launch video lines and the 14 plain contrasts in `calibration/jev-formula-contrast.jsonl`). Each line was judged alone as copy, at the 0.7 threshold:
+
+| `formula_shape` | Precision | Recall | Plain contrasts flagged | Approved lines flagged |
+| --- | --- | --- | --- | --- |
+| before | 0.68 | 0.77 (27 of 35) | 9 of 14 | 0 of 80 |
+| after | 0.90 | 0.74 (26 of 35) | 0 of 14 | 0 of 80 |
+
+Recall lost one item net: "Write the tests, test the writing." and "It hasn't merely changed our workflow; it has changed..." dropped under 0.7, and "We wrote the tests and then we tested the writing." went over. Both formula rejects from the owner still fail.
+
+`crammed_claims` flagged 5 of the 14 plain contrasts before and none after, and flags 28 of the 80 approved lines instead of 35. The brochure line scored 0.79 on `formula_shape` and 0.75 on `crammed_claims` before, and 0.11 and 0.08 after.
 
 ### Launch video lines
 

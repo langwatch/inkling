@@ -122,6 +122,23 @@ print(json.dumps(v2.run("-", copy=True, jev=False)))`, SCRIPT], { encoding: "utf
   assert.equal(second.probs.contrast_and, 0.2);
 });
 
+test("the contrast_and fix of the brochure line passes the copy shape checks; real formulas still match", () => {
+  const r = spawnSync("python3", ["-c", `
+import importlib.util, json, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+lines = ["Everyone got productive, but collaborating got hard.", "Todo mundo ficou produtivo, mas ficou difícil colaborar.", "It is not a sandbox, but a team.", "Your agent doesn't need a sandbox. It needs a team."]
+print(json.dumps({"regex": [v2.copy_regex(l) for l in lines], "formula": v2.COPY_DEFS["formula_shape"], "cram": v2.COPY_DEFS["crammed_claims"]}))`, SCRIPT], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  const { regex, formula, cram } = JSON.parse(r.stdout);
+  assert.deepEqual(regex.slice(0, 2), [{}, {}]);
+  assert.ok(regex[2].formula_shape && regex[3].formula_shape);
+  assert.match(formula, /NOT a hit for one sentence that states a situation and then its catch with an ordinary 'but' or 'mas'/);
+  assert.match(cram, /one situation and its catch joined by 'but' or 'mas'/);
+  // With Jev scoring the fixed line under every threshold, ads mode passes it.
+  const v = verdict(para({ formula_shape: 0.12, crammed_claims: 0.08, contrast_and: 0.05 }), null, null, { mode: "ads" });
+  assert.equal(v.pass, true);
+});
+
 test("problem_opening is asked only of a proposal's opening and always advises", () => {
   assert.equal(advisoryWhy("problem_opening", "proposal"), "advisory until calibrated");
   assert.ok(REWRITES.problem_opening);

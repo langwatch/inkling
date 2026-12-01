@@ -504,10 +504,15 @@ COPY_DEFS = {
         "for terms this reader already knows, or when the reader's situation is the subject.",
     "formula_shape": "A stock 'punchy' shape: 'X does A. Y does B.', 'not X, but Y', 'X isn't A, it's B', "
         "'doesn't need X. It needs Y.', two-beat aphorism pairs, or opening with a number or count ('77 ready-made "
-        "questions'). NOT a hit for one flat negative claim with no second beat ('You don't need an agent sandbox').",
+        "questions'). NOT a hit for one flat negative claim with no second beat ('You don't need an agent sandbox'). "
+        "NOT a hit for one sentence that states a situation and then its catch with an ordinary 'but' or 'mas' "
+        "('The team doubled, but shipping got slower'; 'O modelo ficou mais barato, mas as respostas pioraram'): "
+        "that is a plain contrast between two facts, not a formula, unless the 'but' sets up a 'not X, but Y' "
+        "correction or the two halves mirror each other's words.",
     "crammed_claims": "More than one claim or benefit packed into one line (two sentences making two points, a list "
         "of features, 'and' joining two promises). One claim per line. NOT a hit for a question plus its answer to "
-        "the same point.",
+        "the same point, or for one situation and its catch joined by 'but' or 'mas' ('The team doubled, but "
+        "shipping got slower'): that is one point.",
     "wrong_register": "The voice is clearly wrong for this reader: a voice they distrust or that puts them off, "
         "because the audience needs a different mind (often more than one). Examples: hype or selling words to "
         "engineers who want an engineer writing with real detail; an internal memo or limitations first to someone "
