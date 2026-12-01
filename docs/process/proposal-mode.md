@@ -6,6 +6,15 @@ Think of a brochure or a quote sent after a call, which the buyer takes into an 
 
 It runs the ads rules, the shorthand-heading rule and the house rules. It skips the landing rules: there is no search query to answer, no mock per section and no call to action every two sections. End the proposal with the next step.
 
+## The opening
+
+The first heading and the lede under it state the outcome the buyer gets: what the product does for them. The problem can come right after, told as the situation the outcome fixes. It is never the first heading.
+
+A buyer reads every line of a brochure as the pitch. A heading such as "Your AI costs are out of control" reads as a claim about the product, or leaves them unsure what is on offer. The writer rarely sees this, because they already know the problem is the setup and not the product.
+
+- `inkling judge --mode proposal` asks Jev `problem_opening` of the opening: does the first heading state a problem instead of the outcome? It prints as advisory and never fails the draft, because there is no labelled set for it yet. On 10 probe openings in English and Portuguese, 5 problem headings scored 0.92 to 0.98 and 5 outcome headings or plain offer titles scored 0.02 to 0.06.
+- The reader test checks it too, see below.
+
 ## Language
 
 Set the text's language with `lang: pt-BR` in the front matter or `--lang pt-BR` on `check` and `judge`. Without either, the text is read as English. Rules with word lists use the list for that language:
@@ -19,11 +28,12 @@ Rules without a list for the language stay quiet on it, so an English word list 
 
 ## Reader test
 
-Put `page: proposal` in the readers file. It changes three things:
+Put `page: proposal` in the readers file. It changes four things:
 
 - Readers default to the warm stance: they asked for the proposal and know the authors.
 - Each reader is asked what they would pay in total per month or per year, and the core expectation `can_name_total` passes only when they can name one total from the text. A reader who gives only unit prices, or says the total depends on something the text leaves open, fails it. `price: true` adds the same check to any other priced piece, and `price: false` turns it off.
-- A reader who could not say what they would pay or what happens next is trust_breaking.
+- Each reader is asked to quote the first heading and say what it says the product does for them. The core expectation `opening_reads_as_offer` fails when they read it as a problem statement, describe the product as causing or having the problem it names, or can't say what is on offer. `offer_opening: true` adds the same check to any other sales piece, and `offer_opening: false` turns it off.
+- A reader who could not say what they would pay or what happens next, or who read the first heading as a problem with the product, is trust_breaking.
 
 Add `language: pt-BR` so readers answer and the grader writes its notes in that language, instead of asking for it in each persona.
 

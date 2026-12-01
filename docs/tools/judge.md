@@ -21,6 +21,7 @@ Inkling blanks YAML front matter (a leading `---` block such as `minutes: 4.5`) 
 `judges/jev/jev_slop_v2.py` is a copy of the Content agent's `jev-slop` tool (credits in [credits.md](../credits.md)). Inkling calls it with `--checks jev`, so every question goes to Jev and no other model:
 
 - `--mode ads`, `--mode deck` and `--mode x` turn on copy checks, one flag per point of the analysis in [origin.md](../research/origin.md): unsurprising, concedes or hedges, writer side, formula shape, crammed claims, wrong register. Jev also reads a file of short lines as copy in other modes; there the copy flags print as advisory and don't fail the draft. `unsurprising` is advisory in every mode until it is recalibrated: on the launch video lines it scored the owner's approved lines higher than his rejected ones (AUC 0.34).
+- `--mode proposal` adds `problem_opening`, asked of the first heading with the lede under it: does it state a problem instead of the outcome the buyer gets? It is advisory until it is calibrated. See [proposals](../process/proposal-mode.md#the-opening).
 - `--mode docs` adds the docs questions: indefinite event openers, artifacts with thinking verbs, statement stacks.
 - `--audience` and `--context` are joined and passed as the reader Jev judges as. A line can pass for the reader it was written for and fail for a lawyer or an investor, because questions such as wrong register are judged against that reader.
 
@@ -163,6 +164,7 @@ Some flags print as advisory and never fail, by mode:
 | Flags | Advisory in |
 | --- | --- |
 | `unsurprising` | every mode, until it is recalibrated |
+| `problem_opening` | proposal, the only mode that asks it, until it is calibrated |
 | `concedes_or_hedges`, `writer_side`, `formula_shape`, `crammed_claims`, `wrong_register` | every mode but ads, x and deck |
 | `weak_opening`, `weak_ending` | script under 3 paragraphs: a single line or a pair has no real opening or ending |
 | `fragment_tagline` under 0.75 | script |
@@ -196,6 +198,7 @@ Every flag prints its fix:
 | tells_what_visuals_show | Cut the narration of what is on screen; say what the viewer cannot see. |
 | written_register (scripts) | Say it the way you would when talking: "on its own" for "left alone", "so" for "thus" or "therefore", "to" for "in order to". |
 | weak_opening | The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for. |
+| problem_opening (proposal) | Open on the outcome the buyer gets: the first heading says what the product does for them. Move the problem under it, told as the situation the outcome fixes. |
 | weak_ending | End on the last fact or cut the closer. No moral, summary or product aside. |
 | context_gap | Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them. |
 | contrast_and | The second clause goes against the first, so join them with "but" ("mas" in Portuguese), not "and": "Everyone got faster, but working together got harder." |

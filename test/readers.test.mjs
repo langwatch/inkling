@@ -373,6 +373,28 @@ test("page: proposal reads warm, asks for the total and grades can_name_total as
   assert.match(judge, /could not say what they would pay/);
 });
 
+test("page: proposal asks what the first heading offers and grades opening_reads_as_offer as core; offer_opening: false turns it off", () => {
+  const dir = fresh();
+  const on = join(dir, "on.yaml");
+  writeFileSync(on, "audience:\n  product: acme\npage: proposal\npersonas:\n  - id: buyer\n    segment: reader\n    background: Head of sales.\nexpectations: []\n");
+  const r = readReadersFile(on);
+  const e = r.expectations.find((x) => x.id === "opening_reads_as_offer");
+  assert.ok(e && e.core);
+  assert.match(e.expect, /problem statement/);
+  assert.ok(r.questions.some((q) => /first heading/.test(q)));
+  const off = join(dir, "off.yaml");
+  writeFileSync(off, "audience:\n  product: acme\npage: proposal\noffer_opening: false\npersonas:\n  - id: a\n    segment: reader\n    background: b\nexpectations: []\n");
+  const r2 = readReadersFile(off);
+  assert.ok(!r2.expectations.some((x) => x.id === "opening_reads_as_offer"));
+  assert.ok(!r2.questions.some((q) => /first heading/.test(q)));
+  const any = join(dir, "any.yaml");
+  writeFileSync(any, "audience:\n  product: acme\noffer_opening: true\npersonas:\n  - id: a\n    segment: reader\n    background: b\nexpectations: []\n");
+  assert.ok(readReadersFile(any).expectations.some((x) => x.id === "opening_reads_as_offer"));
+  const plain = join(dir, "plain.yaml");
+  writeFileSync(plain, "audience:\n  product: acme\npersonas:\n  - id: a\n    segment: reader\n    background: b\nexpectations: []\n");
+  assert.ok(!readReadersFile(plain).expectations.some((x) => x.id === "opening_reads_as_offer"));
+});
+
 test("price: true adds can_name_total to any piece; price: false turns it off for a proposal", () => {
   const dir = fresh();
   const on = join(dir, "on.yaml");

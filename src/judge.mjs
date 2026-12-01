@@ -77,7 +77,7 @@ export function ownerLines(raw) {
 
 /** Per-flag thresholds. A draft passes only when no named flag is over its threshold. */
 // The narrator questions are asked per sentence in every mode but legal; thresholds from calibration/jev-narrator.jsonl (docs/tools/judge.md).
-export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.5, unnamed_source: 0.8, undefined_subject: 0.8, context_gap: 0.85, contrast_and: 0.8,
+export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.5, unnamed_source: 0.8, undefined_subject: 0.8, context_gap: 0.85, contrast_and: 0.8, problem_opening: 0.7,
   // Construct questions, one Jev call per paragraph; thresholds from calibration/jev-constructs.jsonl (docs/research/rule-audit.md).
   mirrored_pair: 0.45, rule_of_three: 0.7, negative_quantity: 0.9, modal_hedge: 0.5, signpost: 0.9, fake_epiphany: 0.35, closer: 0.5, engagement_bait: 0.95, vague_group: 0.95, personified_abstraction: 0.7, training_tense: 0.45, concession: 0.9, clipped_condition: 0.75, stating_priors: 0.85, slogan_equation: 0.65, instruction_register: 0.8,
   // The second batch reads each paragraph with the one before; questions outside the mode are not asked.
@@ -87,8 +87,11 @@ export const WARN = new Set(["undefined_subject", "signpost", "engagement_bait",
 /** The copy checks: they block only in the modes written as copy, and advise in the rest. */
 export const COPY_FLAGS = new Set(["unsurprising", "concedes_or_hedges", "writer_side", "formula_shape", "crammed_claims", "wrong_register"]);
 export const COPY_MODES = new Set(["ads", "x", "deck"]);
-/** Flags that advise in every mode until they are recalibrated: unsurprising ran backwards on the launch video lines. */
-export const ADVISORY = new Set(["unsurprising"]);
+/**
+ * Flags that advise in every mode until they are calibrated: unsurprising ran backwards on the launch video lines,
+ * and problem_opening (proposal mode only) has no labelled set yet.
+ */
+export const ADVISORY = new Set(["unsurprising", "problem_opening"]);
 /** Per mode, flags that advise instead of failing. A spoken script's opening, ending and tagline questions disagreed with the owner on as many lines as they agreed. */
 export const MODE_ADVISORY = { script: new Set(["weak_opening", "weak_ending", "fragment_tagline"]) };
 /** In a script, the opening and ending questions block only on a script of at least this many paragraphs: a single line or a short pair has no real opening or ending to judge. */
@@ -105,7 +108,7 @@ const CONTRAST_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
  * `p` is the flag's score and `paragraphs` the number of paragraphs judged, for the script rules.
  */
 export function advisoryWhy(flag, mode, { p = null, paragraphs = null } = {}) {
-  if (ADVISORY.has(flag)) return "advisory until recalibrated";
+  if (ADVISORY.has(flag)) return flag === "problem_opening" ? "advisory until calibrated" : "advisory until recalibrated";
   if (mode && COPY_FLAGS.has(flag) && !COPY_MODES.has(mode)) return `copy check, advisory in ${mode} mode`;
   if (mode === "script" && (flag === "weak_opening" || flag === "weak_ending")) {
     return paragraphs != null && paragraphs >= SCRIPT_EDGE_PARAGRAPHS ? null : `advisory in script mode below ${SCRIPT_EDGE_PARAGRAPHS} paragraphs`;
@@ -139,6 +142,7 @@ export const REWRITES = {
   tells_what_visuals_show: "Cut the narration of what is on screen; say what the viewer cannot see.",
   written_register: "Say it the way you would when talking: \"on its own\" for \"left alone\", \"so\" for \"thus\" or \"therefore\", \"to\" for \"in order to\".",
   weak_opening: "The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for.",
+  problem_opening: "Open on the outcome the buyer gets: the first heading says what the product does for them. Move the problem under it, told as the situation the outcome fixes.",
   weak_ending: "End on the last fact or cut the closer. No moral, summary or product aside.",
   context_gap: "Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them.",
   contrast_and: "The second clause goes against the first, so join them with \"but\" (\"mas\" in Portuguese), not \"and\": \"Everyone got faster, but working together got harder.\"",

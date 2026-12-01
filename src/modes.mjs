@@ -70,7 +70,7 @@ export const MODES = {
     },
   },
   proposal: {
-    label: "priced proposal for one named buyer who asked for it: no search query, no calls to action or mocks to count; the reader decides whether to buy",
+    label: "priced proposal for one named buyer who asked for it: opens on the outcome the buyer gets, not on a problem; no search query, no calls to action or mocks to count; the reader decides whether to buy",
     paragraphWords: 60,
     like: ["ads"],
   },

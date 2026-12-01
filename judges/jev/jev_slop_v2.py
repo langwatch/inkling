@@ -107,6 +107,15 @@ DEFS = {
         "step is a good ending.",
 }
 JEV_Q = {k: f"Answer yes only if this paragraph has this problem. {d}" for k, d in DEFS.items()}
+# Proposal mode only, asked of the opening (the first heading with the lede under it). Advisory: no labelled set yet.
+PROPOSAL_OPENING_Q = ("This is the opening of a sales proposal or brochure sent to a buyer: its first heading and the lines "
+    "under it. A buyer reads every line of a brochure as the pitch. Answer yes only if the first heading states a "
+    "problem, a pain or a bad situation (what went wrong, what got hard, what costs too much, what is missing) instead of "
+    "the outcome the buyer gets, so a buyer could read the problem as a claim about the product. Yes: 'Your AI bill is "
+    "out of control'; 'Support tickets keep piling up'; 'Os custos com IA saíram do controle'. No when the first heading "
+    "states what the buyer gets or what the product does for them, even when the problem comes right after it in the "
+    "lines below ('Every agent your company runs, with its cost, in one place'; 'Ligações de teste sem pagar minuto'); "
+    "or for a plain title that names the offer ('Proposal: support agents for Northwind').")
 
 # "never" as drama: only sentences that contain the word go to Jev, one question each, in every mode.
 NEVER_THRESHOLD = 0.5  # 26 labelled lines, 2026-11-13: precision 1.0, recall 0.75
@@ -198,8 +207,8 @@ CONTEXT_FREE = ("context_gap",)
 # Lines judged one by one (copy, titles) get these narrator questions even without --narrator.
 COPY_NARRATOR = ("invented_scene", "context_gap", "contrast_and")
 # Flags reported but never counted against a line until they are recalibrated: unsurprising ran backwards on the
-# launch video lines (docs/tools/judge.md).
-ADVISORY = {"unsurprising"}
+# launch video lines (docs/tools/judge.md); problem_opening has no labelled set yet.
+ADVISORY = {"unsurprising", "problem_opening"}
 NARRATOR_Q = {k: "The text has the context before, then the sentence to judge. Judge only the sentence after "
               f"'Sentence:'. Answer yes only if it has this problem. {d}" for k, d in NARRATOR_DEFS.items()}
 SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[\"'(A-Z0-9])")
@@ -754,6 +763,13 @@ def checks_jev(units, script, op, end, key):
     return [r[0] for r in res], sum(r[1] for r in res)
 
 
+def proposal_opening(units, op, key):
+    """problem_opening on the first heading read with its lede, for proposal mode, prose or copy alike."""
+    if not op: return None, 0
+    r = v1.ask_jev("\n\n".join(units[k]["text"] for k in op), {"problem_opening": PROPOSAL_OPENING_Q}, key)
+    return round(r["answers"]["problem_opening"].get("noul", 0.0), 3), r.get("usage", {}).get("input_tokens", 0)
+
+
 def jev_tics(units, key, with_ai):
     qs = dict(TICS)
     if with_ai: qs["ai_sounding"] = v1.QUESTIONS["ai_sounding"]
@@ -825,8 +841,14 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
         fr = (ex.submit(narrator_checks, units, key) if key and narrator else
               ex.submit(narrator_checks, units, key, {k: NARRATOR_Q[k] for k in COPY_NARRATOR}, False) if key and copy else None)
         fk = ex.submit(construct_checks, units, key, None, mode, page) if key and constructs else None
+        fo = ex.submit(proposal_opening, units, op, key) if key and mode == "proposal" else None
         named = fc.result()
         if isinstance(named, tuple): named, t = named; tokens += t
+        if fo:
+            p, t = fo.result(); tokens += t
+            if p is not None:
+                if copy: named[op[0]].setdefault("_probs", {})["problem_opening"] = p
+                named[op[0]]["problem_opening"] = {"p": p, "quote": " / ".join(units[k]["text"] for k in op)}
         if fn:
             nevers, t = fn.result(); tokens += t
             for i, n in enumerate(nevers):
@@ -859,7 +881,7 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
                        "checks": checks, "advisory": sorted(k for k in checks if k in ADVISORY or u.get("owner")), "owner": u.get("owner"),
                        "extract": named[i].get("_extract"), "probs": named[i].get("_probs"), "narrator": named[i].get("_narrator"),
                        "tics": tics[i], "regex": v1.regex_hits(u["text"])})
-    names = (COPY if copy else NAMED) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
+    names = (COPY if copy else NAMED) + (["problem_opening"] if mode == "proposal" else []) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
     if copy:  # per line: 10 minus 2 per copy flag, so lines can be ranked against each other
         for it in report:
             it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"] if k not in it["advisory"]) - (0 if it["owner"] else 0.5 * len(it["regex"])))

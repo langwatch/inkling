@@ -122,6 +122,37 @@ print(json.dumps(v2.run("-", copy=True, jev=False)))`, SCRIPT], { encoding: "utf
   assert.equal(second.probs.contrast_and, 0.2);
 });
 
+test("problem_opening is asked only of a proposal's opening and always advises", () => {
+  assert.equal(advisoryWhy("problem_opening", "proposal"), "advisory until calibrated");
+  assert.ok(REWRITES.problem_opening);
+  const v = verdict(para({ problem_opening: 0.95 }), null, null, { mode: "proposal" });
+  assert.equal(v.pass, true);
+  assert.deepEqual(v.advisory.map((f) => f.flag), ["problem_opening"]);
+  for (const [input, copy] of [["# Support tickets keep piling up\n\nYour team answers the same questions every day, by hand, in three different tools, and the queue still grows each week.\n\nThe agent answers them for you, in your own help desk, from day one.\n", false], ["# Support tickets keep piling up\nYour team answers the same questions every day.\nThe agent answers them.\n", true]]) {
+    const r = spawnSync("python3", ["-c", `
+import importlib.util, json, os, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+seen = []
+def fake(state, qs, key):
+    seen.append([state, sorted(qs)])
+    return {"answers": {k: {"noul": 0.9 if k == "problem_opening" else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+os.environ["TYPESAFE_API_KEY"] = "k"
+prop = v2.run("-", checks="jev", jev=False, copy=${copy ? "True" : "False"}, mode="proposal")
+post = v2.run("-", checks="jev", jev=False, copy=${copy ? "True" : "False"}, mode="post")
+print(json.dumps({"prop": prop, "post": post, "seen": seen}))`, SCRIPT], { encoding: "utf8", input: input + "" });
+    assert.equal(r.status, 0, r.stderr);
+    const { prop, post, seen } = JSON.parse(r.stdout);
+    assert.equal(prop.copy, copy);
+    assert.equal(prop.paragraphs[0].checks.problem_opening.p, 0.9);
+    assert.ok(prop.paragraphs[0].advisory.includes("problem_opening"));
+    assert.ok(prop.paragraphs.slice(1).every((u) => !("problem_opening" in u.checks)), "only the opening is asked");
+    assert.ok(post.paragraphs.every((u) => !("problem_opening" in u.checks)), "other modes are not asked");
+    assert.equal(seen.filter(([, q]) => q.includes("problem_opening")).length, 1);
+    assert.ok(seen.some(([s, q]) => q.includes("problem_opening") && s.includes("Support tickets") && s.includes("same questions")), "the heading is read with its lede");
+  }
+});
+
 test("context_gap counts the lower of the score with the text before and the sentence alone, so context only clears a gap", () => {
   const r = py(`
 states = []

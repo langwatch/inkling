@@ -35,6 +35,18 @@ export const PRICE_EXPECTATION = {
   expect: "The reader names one total they would pay per month or per year (a single figure, or a range with a clear top), worked out from the text, for what they would use. Fails if they cannot name a total, give only unit prices or a per-item rate, say the total depends on something the text does not settle, or guess a number the text does not support.",
 };
 
+export const OPENING_QUESTION = "Quote the first heading. In your own words, what does it say this product does for you?";
+
+/**
+ * A sales piece (on by default for `page: proposal`, `offer_opening: false` turns it off): a buyer reads every line as
+ * the pitch, so the first heading has to read as what they get, not as a problem they could pin on the product.
+ */
+export const OPENING_EXPECTATION = {
+  id: "opening_reads_as_offer",
+  core: true,
+  expect: "The reader says what the first heading offers them: an outcome they get or something the product does for them. Fails if they read the first heading as a problem statement, describe the product as causing or having the problem the heading names, or cannot say from the opening what is on offer.",
+};
+
 export const PURPOSE_QUESTION =
   "What is this page for, and who gains if you do what it asks? Does any part read like an ad, and if so for what?";
 
@@ -97,7 +109,7 @@ export const PAGE_VISITORS = {
   proposal: {
     state: "This proposal was written for you and your company after a conversation with the authors. You asked for it, you know who they are, and you will use it to decide whether to buy, so you read the prices closely and take numbers to an internal meeting.",
     question: "What would you decide after reading this, and what would you still ask the authors before deciding?",
-    leaves: "A reader who could not say what they would pay or what happens next is trust_breaking.",
+    leaves: "A reader who could not say what they would pay or what happens next, or who read the first heading as a problem with the product, is trust_breaking.",
   },
   message: {
     state: "Someone you work with sent you this, in the middle of something you both know: you know the people, the tools and the projects it names, and what was said before. You read it the way you read their messages, in the channel it came in.",
@@ -276,6 +288,8 @@ export function readReadersFile(path) {
   if (data.language) context.language = data.language;
   const priced = data.price ?? context.page === "proposal";
   if (priced && !expectations.some((e) => e.id === PRICE_EXPECTATION.id)) expectations.push({ ...PRICE_EXPECTATION });
+  const offerOpening = data.offer_opening ?? context.page === "proposal";
+  if (offerOpening && !expectations.some((e) => e.id === OPENING_EXPECTATION.id)) expectations.push({ ...OPENING_EXPECTATION });
   stanceOf(context);
   const page = pageOfContext(context);
   const competitors = (data.competitors ?? []).map((c) => {
@@ -291,7 +305,7 @@ export function readReadersFile(path) {
   });
   const base = data.questions?.length ? data.questions : DEFAULT_QUESTIONS.filter((q) => (data.names !== false || q !== NAMES_QUESTION) && (data.unpacking !== false || q !== UNPACK_QUESTION));
   const withPage = page && !data.questions?.length ? [...base, PAGE_VISITORS[page].question] : base;
-  const always = [priced && PRICE_QUESTION, data.unpacking !== false && UNPACK_QUESTION, data.names !== false && NAMES_QUESTION, PURPOSE_QUESTION].filter((q) => q && !withPage.includes(q));
+  const always = [priced && PRICE_QUESTION, offerOpening && OPENING_QUESTION, data.unpacking !== false && UNPACK_QUESTION, data.names !== false && NAMES_QUESTION, PURPOSE_QUESTION].filter((q) => q && !withPage.includes(q));
   const asked = [...(data.feeling !== false ? [FEEL_QUESTION] : []), ...withPage.filter((q) => q !== FEEL_QUESTION), ...always];
   const questions = competitors.length ? [...asked, ...compareQuestions(context.search)] : asked;
   return { ...data, audience, context, competitors, figures, personas, expectations, questions };
