@@ -77,7 +77,7 @@ export function ownerLines(raw) {
 
 /** Per-flag thresholds. A draft passes only when no named flag is over its threshold. */
 // The narrator questions are asked per sentence in every mode but legal; thresholds from calibration/jev-narrator.jsonl (docs/tools/judge.md).
-export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.5, unnamed_source: 0.8, undefined_subject: 0.8, context_gap: 0.85,
+export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75, wrong_register: 0.8, dramatic_never: 0.5, invented_scene: 0.5, unnamed_source: 0.8, undefined_subject: 0.8, context_gap: 0.85, contrast_and: 0.8,
   // Construct questions, one Jev call per paragraph; thresholds from calibration/jev-constructs.jsonl (docs/research/rule-audit.md).
   mirrored_pair: 0.45, rule_of_three: 0.7, negative_quantity: 0.9, modal_hedge: 0.5, signpost: 0.9, fake_epiphany: 0.35, closer: 0.5, engagement_bait: 0.95, vague_group: 0.95, personified_abstraction: 0.7, training_tense: 0.45, concession: 0.9, clipped_condition: 0.75, stating_priors: 0.85, slogan_equation: 0.65, instruction_register: 0.8,
   // The second batch reads each paragraph with the one before; questions outside the mode are not asked.
@@ -97,6 +97,8 @@ export const SCRIPT_EDGE_PARAGRAPHS = 3;
 export const SCRIPT_TAGLINE_BLOCK = 0.75;
 /** context_gap blocks where a viewer meets each line once and cold; elsewhere it advises. */
 const GAP_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
+/** contrast_and blocks in the same copy and spoken modes, where the owner rejects the line for it; elsewhere it advises. */
+const CONTRAST_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
 
 /**
  * Why a flag over its threshold advises instead of failing in this mode, or null when it fails.
@@ -111,11 +113,12 @@ export function advisoryWhy(flag, mode, { p = null, paragraphs = null } = {}) {
   if (mode === "script" && flag === "fragment_tagline") return p != null && p >= SCRIPT_TAGLINE_BLOCK ? null : `advisory in script mode below ${SCRIPT_TAGLINE_BLOCK}`;
   if (mode && MODE_ADVISORY[mode]?.has(flag)) return `advisory in ${mode} mode`;
   if (mode && flag === "context_gap" && !GAP_MODES.has(mode)) return `advisory in ${mode} mode`;
+  if (mode && flag === "contrast_and" && !CONTRAST_MODES.has(mode)) return `advisory in ${mode} mode`;
   return null;
 }
 
 /** The checks a run without a Jev key leaves undone, named so the gap is never silent. */
-export const KEYLESS_GAP = "invented scenes, unnamed sources, undefined subjects, context gaps, dramatic \"never\", the construct questions and the copy and prose checks";
+export const KEYLESS_GAP = "invented scenes, unnamed sources, undefined subjects, context gaps, contrasts joined by \"and\", dramatic \"never\", the construct questions and the copy and prose checks";
 /** A score this close to its threshold gets a second run; a split between the runs is advisory. */
 export const NEAR = 0.05;
 const NAMED = new Set(["unsurprising", "concedes_or_hedges", "writer_side", "formula_shape", "crammed_claims", "wrong_register",
@@ -138,6 +141,7 @@ export const REWRITES = {
   weak_opening: "The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for.",
   weak_ending: "End on the last fact or cut the closer. No moral, summary or product aside.",
   context_gap: "Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them.",
+  contrast_and: "The second clause goes against the first, so join them with \"but\" (\"mas\" in Portuguese), not \"and\": \"Everyone got faster, but working together got harder.\"",
   invented_scene: "Use a real case with the person named and the date, or ask the plain question the reader would ask. A made-up moment with an unnamed person, or a staged moment about \"you\", reads as a fabricated specific.",
   unnamed_source: "Use a named, public case, or say the claim yourself.",
   undefined_subject: "Name who it was, or make the reader, the writer or the product the subject.",

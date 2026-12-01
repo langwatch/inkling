@@ -3,6 +3,11 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-12-01
+
+- New judge question `contrast_and`: two clauses joined by "and" (or "e") where the second goes against the first, so the line needs "but" ("mas"). It asks about meaning, so it works in any language, and passes an additive "and", steps, cause and effect, lists and contrasts already marked ("but", "yet", "and yet", "mas", "porém", "só que"). It fails at 0.8 in script, ads, x, deck and landing, and advises elsewhere. `jev_slop_v2.py --copy` asks it of each line, and `--json` lists its score under `scores`. See [narrator questions](docs/tools/judge.md#contrast-joined-by-and).
+- `calibrate_narrator.py` reads an optional `questions` list on a labelled row, so a calibration file can label one question without counting as negatives for the others.
+
 ## 2026-11-29
 
 - In a script, `weak_opening` and `weak_ending` fail again, but only on the first and last paragraph of a script with 3 or more paragraphs; a single line or a pair gets them as advice. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75. See [the pass rule](docs/tools/judge.md#the-pass-rule).

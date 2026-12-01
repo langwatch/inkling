@@ -29,7 +29,7 @@ v1 (jev_slop.py) is kept as is. v2 changes (2026-10-13, after he rejected v1's v
       crammed_claims        6    more than one claim in one line
       wrong_register        7    not the mind(s) this audience needs (only with --audience)
     unsurprising is advisory (printed as advice, not counted in line_score) until it is recalibrated. Copy lines also
-    get the narrator questions invented_scene and context_gap, each line judged on its own.
+    get the narrator questions invented_scene, context_gap and contrast_and, each line judged on its own.
   - Optional `--xar --task "..."`: also score with the XAR rubric judge (tmp/xar-judge/judge.py, meta-prompt v2).
 
 Usage:
@@ -67,7 +67,7 @@ SCORE_WEIGHTS = {"numbers_no_takeaway": 2.0, "overprecise_number": 1.0, "results
                  "tells_what_visuals_show": 1.0, "written_register": 1.0, "weak_opening": 2.0, "weak_ending": 2.0, "tic": 0.5, "regex": 0.5,
                  "unsurprising": 2.0, "concedes_or_hedges": 2.0, "writer_side": 2.0, "formula_shape": 2.0,
                  "crammed_claims": 2.0, "wrong_register": 2.0, "dramatic_never": 1.0,
-                 "invented_scene": 1.0, "unnamed_source": 1.0, "undefined_subject": 1.0,
+                 "invented_scene": 1.0, "unnamed_source": 1.0, "undefined_subject": 1.0, "context_gap": 1.0, "contrast_and": 1.0,
                  **{k: 1.0 for k in ("mirrored_pair", "rule_of_three", "negative_quantity", "modal_hedge",
                     "signpost", "fake_epiphany", "closer", "engagement_bait", "vague_group", "personified_abstraction",
                     "training_tense", "concession", "clipped_condition", "stating_priors", "slogan_equation", "instruction_register")}}
@@ -177,14 +177,26 @@ NARRATOR_DEFS = {
         "call it Atlas, our search agent'); when the text before introduced it; for a well-known company, product or "
         "model; for the product the piece is about; for a pronoun like it or they; or for a plain question or claim "
         "in everyday words.",
+    "contrast_and": "The sentence joins two clauses with an additive 'and' (or the same word in another language, "
+        "such as 'e' or 'y'), but the second clause contrasts with the first: it undercuts it, goes the other way or "
+        "breaks what the first led you to expect, so the word should be 'but'. A sentence that opens with 'And' "
+        "counts when it contrasts with the sentence before. Yes: 'Teams shipped faster, and reviewing their work got "
+        "harder'; 'We cut the price in half, and sales stayed flat'; 'The model got cheaper, and the answers got "
+        "worse'; 'O time dobrou de tamanho, e ninguém sabe mais quem decide'. No when both clauses go the same way "
+        "('The setup takes a minute and the agent runs on its own'); for steps in order ('Open the file and click "
+        "Save'); for cause and effect in the same direction ('The cache filled up and the queries slowed down', "
+        "'and so'); for a list of things; when the contrast is already marked ('but', 'yet', 'and yet', 'though', "
+        "'although', 'even so', 'still', 'mas', 'porém', 'só que', 'mesmo assim', 'e mesmo assim'); or when no 'and' "
+        "joins two clauses.",
 }
-# invented_scene 0.5 and context_gap 0.85: the launch video lines in calibration/owner-lines.jsonl (docs/tools/judge.md).
-NARRATOR_THRESHOLDS = {"invented_scene": 0.5, "unnamed_source": 0.8, "undefined_subject": 0.8, "context_gap": 0.85}
+# invented_scene 0.5 and context_gap 0.85: the launch video lines in calibration/owner-lines.jsonl; contrast_and 0.8:
+# calibration/jev-contrast-and.jsonl and the approved lines (docs/tools/judge.md).
+NARRATOR_THRESHOLDS = {"invented_scene": 0.5, "unnamed_source": 0.8, "undefined_subject": 0.8, "context_gap": 0.85, "contrast_and": 0.8}
 # A gap is judged with the text before and with the sentence alone, and the lower score counts: the text before can
 # only clear a name, never make one a gap.
 CONTEXT_FREE = ("context_gap",)
 # Lines judged one by one (copy, titles) get these narrator questions even without --narrator.
-COPY_NARRATOR = ("invented_scene", "context_gap")
+COPY_NARRATOR = ("invented_scene", "context_gap", "contrast_and")
 # Flags reported but never counted against a line until they are recalibrated: unsurprising ran backwards on the
 # launch video lines (docs/tools/judge.md).
 ADVISORY = {"unsurprising"}
@@ -885,7 +897,7 @@ def main():
     ap.add_argument("--xar", action="store_true", help="also score with the XAR rubric judge (needs --task)")
     ap.add_argument("--task", help="for --xar: genre, sender, reader and the facts the text must carry")
     ap.add_argument("--lang", default="en", help="text language base code (en, pt): picks the word the dramatic_never prefilter looks for")
-    ap.add_argument("--narrator", action="store_true", help="ask the narrator questions (invented scene, unnamed source, undefined subject, context gap) per sentence, with the quote; --copy asks invented scene and context gap even without it")
+    ap.add_argument("--narrator", action="store_true", help="ask the narrator questions (invented scene, unnamed source, undefined subject, context gap, contrast joined by 'and') per sentence, with the quote; --copy asks invented scene, context gap and contrast_and even without it")
     ap.add_argument("--constructs", action="store_true", help="ask the construct questions (contrast formulas, closers, hedges...) per paragraph, in one Jev call")
     ap.add_argument("--mode", help="inkling mode: picks the construct questions that belong to it")
     ap.add_argument("--page", help="inkling page kind (article, experiment...): an experiment write-up skips staged_experiment")

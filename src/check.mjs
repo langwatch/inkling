@@ -43,7 +43,7 @@ function format(findings, { color }) {
 /** What a draft misses when the judge did not run. */
 export function judgeNotRun(reason) {
   const bar = "=".repeat(72);
-  return `${bar}\nJUDGE NOT RUN: ${reason}. This draft is not checked for meaning-level problems (invented scenes, unnamed sources, undefined subjects, context gaps, the construct and copy questions). Do not ship it until \`inkling judge\` passes.\n${bar}`;
+  return `${bar}\nJUDGE NOT RUN: ${reason}. This draft is not checked for meaning-level problems (invented scenes, unnamed sources, undefined subjects, context gaps, contrasts joined by \"and\", the construct and copy questions). Do not ship it until \`inkling judge\` passes.\n${bar}`;
 }
 
 /** Run the judge on every file the lint read, except legal. Returns { results, notRun }. */

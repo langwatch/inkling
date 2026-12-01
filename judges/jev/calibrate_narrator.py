@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Score the narrator questions (invented_scene, unnamed_source, undefined_subject) on labelled sentences.
+"""Score the narrator questions (invented_scene, unnamed_source, undefined_subject, context_gap, contrast_and) on labelled sentences.
 
   TYPESAFE_API_KEY=... python3 calibrate_narrator.py calibration/jev-narrator.jsonl [more.jsonl] \
       --approved calibration/regression.jsonl --approved docs/voice/reference.md --cache .claude/tmp/narrator/cache.json
 
-A labelled line is {"id", "sentence", "before"?, "labels": [questions that should say yes]}. --approved adds
+A labelled line is {"id", "sentence", "before"?, "labels": [questions that should say yes], "questions"?: [the only
+questions it counts for, when it was labelled for some of them]}. --approved adds
 every sentence of the approved lines in a regression file, or of the quotes in a voice page, as a no for every question. Prints precision and
 recall per question at several thresholds, and the false positives on approved lines.
 """
@@ -17,7 +18,7 @@ _spec = importlib.util.spec_from_file_location("jev_slop_v2", os.path.join(os.pa
 v2 = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(v2)
 import lw_hook
 
-THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 
 
 def read(path):
@@ -75,16 +76,18 @@ def main():
         print(json.dumps(scored, indent=1)); return
     print(f"{len(scored)} sentences, {sum(1 for c in scored if c.get('approved'))} from approved lines")
     for q in v2.NARRATOR_DEFS:
-        pos = sum(1 for c in scored if q in c["labels"])
-        print(f"\n{q}: {pos} positives, {len(scored) - pos} negatives")
+        mine = [c for c in scored if q in c.get("questions", [q])]
+        if not mine: continue
+        pos = sum(1 for c in mine if q in c["labels"])
+        print(f"\n{q}: {pos} positives, {len(mine) - pos} negatives")
         print("  threshold  precision  recall  false+  false+ on approved")
         for t in THRESHOLDS:
-            tp = sum(1 for c in scored if q in c["labels"] and c["probs"][q] >= t)
-            fp = [c for c in scored if q not in c["labels"] and c["probs"][q] >= t]
+            tp = sum(1 for c in mine if q in c["labels"] and c["probs"][q] >= t)
+            fp = [c for c in mine if q not in c["labels"] and c["probs"][q] >= t]
             prec = tp / (tp + len(fp)) if tp + len(fp) else 1.0
             print(f"  {t:<9}  {prec:<9.2f}  {tp / pos if pos else 0:<6.2f}  {len(fp):<6}  {sum(1 for c in fp if c.get('approved'))}")
         t = v2.NARRATOR_THRESHOLDS[q]
-        for c in scored:
+        for c in mine:
             hit = c["probs"][q] >= t
             if hit != (q in c["labels"]):
                 print(f"    {'FP' if hit else 'FN'} {c['probs'][q]:.2f} {c['id']}: {c['sentence'][:110]}")

@@ -26,7 +26,7 @@ Inkling blanks YAML front matter (a leading `---` block such as `minutes: 4.5`) 
 
 ## Narrator questions
 
-In every mode but legal, Jev reads each sentence with the text before it and answers four questions. A flag prints the sentence it found:
+In every mode but legal, Jev reads each sentence with the text before it and answers five questions. A flag prints the sentence it found:
 
 | Flag | Yes for | No for | Severity |
 | --- | --- | --- | --- |
@@ -34,8 +34,11 @@ In every mode but legal, Jev reads each sentence with the text before it and ans
 | `unnamed_source` | a claim backed by what an unnamed person or organisation said or found: "A customer told his team", "a firm that certifies AI systems told us", "studies show" | a named, public source; the writer's own claim; our own run | error at 0.8 |
 | `undefined_subject` | an unnamed person or group doing something: "A founder rejected", "Someone asked", "Companies switch" | a definition, a role in a condition, the reader or product as subject, a person introduced earlier | warning at 0.8 |
 | `context_gap` | a name, number or result a cold viewer cannot place: a codename, a setting never introduced, "41% on the hard set" | a name the sentence or the text before explains, a well-known product, the product the piece is about, a pronoun | error at 0.85 in script, ads, x, deck and landing; warning elsewhere |
+| `contrast_and` | two clauses joined by "and" (or "e", "y") where the second goes against the first, so the line needs "but": "We cut the price in half, and sales stayed flat"; a sentence opening on "And" that contrasts with the one before | both clauses going the same way, steps in order, cause and effect, a list, a contrast already marked ("but", "yet", "and yet", "though", "mas", "porém", "só que", "mesmo assim") | error at 0.8 in script, ads, x, deck and landing; advisory elsewhere |
 
-`context_gap` is asked twice when a sentence has text before it, once with that text and once alone, and the lower score counts. The text before can clear a name it introduced, and can never make a line a gap. `jev_slop_v2.py --copy` and every copy line also get `invented_scene` and `context_gap`, each line judged alone.
+`context_gap` is asked twice when a sentence has text before it, once with that text and once alone, and the lower score counts. The text before can clear a name it introduced, and can never make a line a gap. `jev_slop_v2.py --copy` and every copy line also get `invented_scene`, `context_gap` and `contrast_and`, each line judged alone.
+
+`contrast_and` asks about meaning, not a word: the owner rejects lines where a writer joins a contrast with "and" because models avoid "but". The question works on English, Portuguese and Spanish lines with the same wording.
 
 These replaced regex rules, because widening a pattern only covers the phrasings already seen. Calibration on 245 sentences (`calibration/jev-narrator.jsonl`, the approved lines of `calibration/regression.jsonl`, the reference voice, and three launch-video scripts kept out of the repo), 2026-11-22, with `judges/jev/calibrate_narrator.py calibration/jev-narrator.jsonl --approved calibration/regression.jsonl --approved docs/voice/reference.md`:
 
@@ -46,6 +49,20 @@ These replaced regex rules, because widening a pattern only covers the phrasings
 | `undefined_subject` | 0.8 | 1.00 | 0.60 | 0 (highest approved 0.77) | 0.96, 0.55 |
 
 On the same set with the second-person examples added to `invented_scene`, 2026-11-29: at 0.5 precision 1.00 and recall 0.94, no false flag; at 0.45 one negative scored exactly 0.45, so the threshold moved to 0.5. `context_gap` flags none of the 180 sentences at 0.85 that are approved lines.
+
+### Contrast joined by "and"
+
+Calibration on 2026-12-01 with `judges/jev/calibrate_narrator.py calibration/jev-narrator.jsonl calibration/jev-contrast-and.jsonl <approved launch video lines> --approved calibration/regression.jsonl --approved docs/voice/reference.md`.
+
+`calibration/jev-contrast-and.jsonl` has 25 positives and 35 negatives written for it in English and Portuguese (and one Spanish positive), with tricky negatives: the same shape with an additive "and", steps, cause and effect, lists and marked contrasts. Its rows carry `"questions": ["contrast_and"]`, so they count only for that question. The other 281 sentences (the narrator set, the regression and reference approved lines, and 101 sentences from the 80 approved launch video lines, kept out of the repo) are negatives:
+
+| Threshold | Precision | Recall | False flags | On approved lines |
+| --- | --- | --- | --- | --- |
+| 0.6 | 0.91 | 0.84 | 2 | 1 |
+| 0.7 | 0.95 | 0.80 | 1 | 1 |
+| 0.8 | 1.00 | 0.76 | 0 | 0 |
+
+The threshold is 0.8. The one approved line over 0.7 is a spoken line in the reference voice that does join a contrast with "and" (0.73). The highest of the 80 approved launch video lines is 0.57, on "..., and of course, at a much higher price". The highest negative in the contrast file is 0.44. Misses are contrasts with no direction word, such as "each engineer has their own agent, and the team lost track of what runs where" (0.32).
 
 ### Launch video lines
 
@@ -150,9 +167,10 @@ Some flags print as advisory and never fail, by mode:
 | `weak_opening`, `weak_ending` | script under 3 paragraphs: a single line or a pair has no real opening or ending |
 | `fragment_tagline` under 0.75 | script |
 | `context_gap` | every mode but script, ads, x, deck and landing |
+| `contrast_and` | every mode but script, ads, x, deck and landing |
 | every flag on a line under an owner marker | every mode, see [owner-written lines](waivers.md#owner-written-lines) |
 
-In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap` and the `numbers/number-opener` lint rule always fail. `weak_opening` and `weak_ending` fail only on the first and last paragraph of a script with 3 or more paragraphs: judged on single lines, they flagged the owner's approved launch video lines about as often as his rejected ones. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75: on the 162 training lines, judged one by one, 0.75 flags 6 of 82 rejected lines and 3 of 80 approved ones, and 0.8 flags 2 and 3.
+In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap`, `contrast_and` and the `numbers/number-opener` lint rule always fail. `weak_opening` and `weak_ending` fail only on the first and last paragraph of a script with 3 or more paragraphs: judged on single lines, they flagged the owner's approved launch video lines about as often as his rejected ones. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75: on the 162 training lines, judged one by one, 0.75 flags 6 of 82 rejected lines and 3 of 80 approved ones, and 0.8 flags 2 and 3.
 
 `inkling check --json` and `inkling judge --json` list every named score per line under `scores`, below threshold too, so a flag missing from `fails` and `advisory` can be read at its real score instead of 0.
 
@@ -180,6 +198,7 @@ Every flag prints its fix:
 | weak_opening | The opening is a windup: background, a claim about the world or a line about the piece. Start on what the reader came for. |
 | weak_ending | End on the last fact or cut the closer. No moral, summary or product aside. |
 | context_gap | Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them. |
+| contrast_and | The second clause goes against the first, so join them with "but" ("mas" in Portuguese), not "and": "Everyone got faster, but working together got harder." |
 | dramatic_never | Say it plainly: "cases it didn't look at", not "cases it never looked at". Keep "never" for a real, lasting rule. Part of [No unpacking](../process/6-draft.md#no-unpacking). |
 
 The table is `REWRITES` in `src/judge.mjs`.

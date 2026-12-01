@@ -1,0 +1,61 @@
+// Sentences labelled for the narrator question contrast_and only (`questions`): a contrast joined by an additive 'and' or 'e'. Written for calibration, both languages. Score with judges/jev/calibrate_narrator.py.
+{"id": "ca-01", "sentence": "Everyone got productive, and collaborating got hard.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-02", "sentence": "Everyone got faster, and working together got harder.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-03", "sentence": "Todo mundo ficou produtivo, e ficou difícil colaborar.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-04", "sentence": "We doubled the team, and shipping got slower.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-05", "sentence": "The bill went down, and the answers got worse.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-06", "sentence": "Our agents write more code than ever, and no one reviews it.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-07", "sentence": "The demo looked great, and the first customer call fell apart.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-08", "sentence": "You can see every trace, and you still can't tell why the agent failed.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-09", "sentence": "The model is smarter, and it makes the same mistakes.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-10", "sentence": "We added more tests, and bugs kept reaching production.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-11", "sentence": "Each engineer has their own agent, and the team lost track of what runs where.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-12", "sentence": "The prompt got shorter, and the costs went up.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-13", "sentence": "And the answers got worse.", "before": "We moved to the cheaper model to save money.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-14", "sentence": "And working together got harder.", "before": "Everyone on the team got faster with their own agent.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-15", "sentence": "A equipe entregou mais rápido, e a qualidade caiu.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-16", "sentence": "O modelo ficou mais barato, e as respostas pioraram.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-17", "sentence": "Cada pessoa tem seu agente, e ninguém sabe o que o agente do outro fez.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-18", "sentence": "Contratamos mais gente, e as entregas atrasaram.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-19", "sentence": "Os testes passam, e o cliente continua reclamando.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-20", "sentence": "O painel mostra tudo, e ninguém acha o erro.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-21", "sentence": "E as vendas continuaram iguais.", "before": "Cortamos o preço pela metade no mês passado.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-22", "sentence": "Ficou fácil criar agentes, e ficou difícil saber qual deles funciona.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-23", "sentence": "El equipo creció, y las entregas se volvieron más lentas.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-24", "sentence": "Usage tripled last quarter, and revenue stayed flat.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "ca-25", "sentence": "The tool saves each person an hour a day, and the team spends it in meetings fixing the mess.", "labels": ["contrast_and"], "questions": ["contrast_and"]}
+{"id": "cn-01", "sentence": "Everyone got productive, but collaborating got hard.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-02", "sentence": "Todo mundo ficou produtivo, mas ficou difícil colaborar.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-03", "sentence": "The model got cheaper, yet the answers got worse.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-04", "sentence": "We cut the price in half, and yet sales stayed flat.", "labels": [], "questions": ["contrast_and"], "why": "and yet"}
+{"id": "cn-05", "sentence": "O modelo ficou mais barato, porém as respostas pioraram.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-06", "sentence": "A equipe cresceu, só que as entregas atrasaram.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-07", "sentence": "Cortamos o preço, e mesmo assim as vendas não subiram.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-08", "sentence": "Even though the team doubled, shipping got slower.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-09", "sentence": "Although the tests pass, customers still complain.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-10", "sentence": "Traces and evals live in one place.", "labels": [], "questions": ["contrast_and"], "why": "list"}
+{"id": "cn-11", "sentence": "Abra o app e clique em Salvar.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}
+{"id": "cn-12", "sentence": "Open the settings page and paste your key.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}
+{"id": "cn-13", "sentence": "The setup takes a minute and the agent runs on its own.", "labels": [], "questions": ["contrast_and"], "why": "additive"}
+{"id": "cn-14", "sentence": "Everyone got faster, and the releases went out on time.", "labels": [], "questions": ["contrast_and"], "why": "additive same shape"}
+{"id": "cn-15", "sentence": "Todo mundo ficou produtivo, e as entregas saíram no prazo.", "labels": [], "questions": ["contrast_and"], "why": "additive same shape"}
+{"id": "cn-16", "sentence": "The cache filled up and the queries slowed down.", "labels": [], "questions": ["contrast_and"], "why": "cause"}
+{"id": "cn-17", "sentence": "We fixed the retry loop, and so the bill dropped by a third.", "labels": [], "questions": ["contrast_and"], "why": "cause"}
+{"id": "cn-18", "sentence": "The model got cheaper, and the answers got faster too.", "labels": [], "questions": ["contrast_and"], "why": "additive"}
+{"id": "cn-19", "sentence": "Usage tripled last quarter, and revenue tripled with it.", "labels": [], "questions": ["contrast_and"], "why": "additive same shape"}
+{"id": "cn-20", "sentence": "You can search traces, run evals and set alerts.", "labels": [], "questions": ["contrast_and"], "why": "list"}
+{"id": "cn-21", "sentence": "O agente lê o ticket, busca o pedido e responde ao cliente.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}
+{"id": "cn-22", "sentence": "Conecte sua conta e o agente começa a responder.", "labels": [], "questions": ["contrast_and"], "why": "condition/sequence"}
+{"id": "cn-23", "sentence": "We added a second region, and latency in Europe dropped.", "labels": [], "questions": ["contrast_and"], "why": "cause positive"}
+{"id": "cn-24", "sentence": "The team grew, and so did the number of agents.", "labels": [], "questions": ["contrast_and"], "why": "additive"}
+{"id": "cn-25", "sentence": "Your agent keeps running when the laptop is closed.", "labels": [], "questions": ["contrast_and"], "why": "no and"}
+{"id": "cn-26", "sentence": "O time cresceu e passou a entregar mais.", "labels": [], "questions": ["contrast_and"], "why": "additive"}
+{"id": "cn-27", "sentence": "Ask anything about your agents and get a chart back.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}
+{"id": "cn-28", "sentence": "And it keeps working when you close the laptop.", "before": "The agent runs on its own computer.", "labels": [], "questions": ["contrast_and"], "why": "additive And opener"}
+{"id": "cn-29", "sentence": "E o agente continua rodando quando você fecha o notebook.", "before": "O agente roda no próprio computador.", "labels": [], "questions": ["contrast_and"], "why": "additive And opener"}
+{"id": "cn-30", "sentence": "Bugs reached production, and customers noticed.", "labels": [], "questions": ["contrast_and"], "why": "cause same direction"}
+{"id": "cn-31", "sentence": "Hire more people and you get more meetings.", "labels": [], "questions": ["contrast_and"], "why": "clipped condition, not contrast"}
+{"id": "cn-32", "sentence": "Cost per answer fell from 4 cents to 1, and accuracy stayed at 97%.", "labels": [], "questions": ["contrast_and"], "why": "held steady: same direction good"}
+{"id": "cn-33", "sentence": "Salve o prompt e rode o experimento de novo.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}
+{"id": "cn-34", "sentence": "Everyone got productive, though collaborating got hard.", "labels": [], "questions": ["contrast_and"], "why": "marked"}
+{"id": "cn-35", "sentence": "The deploy failed and the on-call engineer rolled it back.", "labels": [], "questions": ["contrast_and"], "why": "sequence"}

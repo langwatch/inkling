@@ -91,6 +91,37 @@ import importlib.util, json, sys
 sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
 ${body}`, SCRIPT], { encoding: "utf8" });
 
+test("contrast_and blocks in script, ads, x, deck and landing, and advises in prose", () => {
+  assert.equal(THRESHOLDS.contrast_and, 0.8);
+  assert.match(REWRITES.contrast_and, /but/);
+  for (const mode of ["script", "ads", "x", "deck", "landing"]) assert.equal(advisoryWhy("contrast_and", mode), null, mode);
+  for (const mode of ["post", "docs", "message", "proposal"]) assert.match(advisoryWhy("contrast_and", mode), /advisory/, mode);
+  const report = para({ contrast_and: 0.84 });
+  assert.deepEqual(verdict(report, null, null, { mode: "ads" }).fails.map((f) => f.flag), ["contrast_and"]);
+  const post = verdict(report, null, null, { mode: "post" });
+  assert.equal(post.fails.length, 0);
+  assert.deepEqual(post.advisory.map((f) => f.flag), ["contrast_and"]);
+  assert.deepEqual(verdict(para({ contrast_and: 0.3 }), null, null, { mode: "ads" }).scores[0].scores, { contrast_and: 0.3 });
+});
+
+test("jev_slop --copy asks contrast_and of each line and lists its raw score", () => {
+  const r = spawnSync("python3", ["-c", `
+import importlib.util, json, os, sys
+sp = importlib.util.spec_from_file_location("v2", sys.argv[1]); v2 = importlib.util.module_from_spec(sp); sp.loader.exec_module(v2)
+def fake(state, qs, key):
+    hit = "and working" in state
+    return {"answers": {k: {"noul": (0.9 if hit else 0.2) if k == "contrast_and" else 0.1} for k in qs}, "usage": {"input_tokens": 1}}
+v2.v1.ask_jev = fake
+os.environ["TYPESAFE_API_KEY"] = "k"
+print(json.dumps(v2.run("-", copy=True, jev=False)))`, SCRIPT], { encoding: "utf8", input: "Everyone got faster, and working together got harder.\nEveryone got faster, but working together got harder.\n" });
+  assert.equal(r.status, 0, r.stderr);
+  const [first, second] = JSON.parse(r.stdout).paragraphs;
+  assert.equal(first.checks.contrast_and.p, 1.0);
+  assert.equal(first.probs.contrast_and, 0.9);
+  assert.ok(!("contrast_and" in second.checks));
+  assert.equal(second.probs.contrast_and, 0.2);
+});
+
 test("context_gap counts the lower of the score with the text before and the sentence alone, so context only clears a gap", () => {
   const r = py(`
 states = []
@@ -104,7 +135,7 @@ print(json.dumps({"out": out, "states": states, "t": v2.NARRATOR_THRESHOLDS}))`)
   assert.equal(r.status, 0, r.stderr);
   const { out, states, t } = JSON.parse(r.stdout);
   assert.equal(out[0].context_gap.p, 0.9);
-  assert.deepEqual(states.filter(([s]) => !s.startsWith("Context")).map(([, q]) => q), [["context_gap", "invented_scene", "undefined_subject", "unnamed_source"], ["context_gap"]]);
+  assert.deepEqual(states.filter(([s]) => !s.startsWith("Context")).map(([, q]) => q), [["context_gap", "contrast_and", "invented_scene", "undefined_subject", "unnamed_source"], ["context_gap"]]);
   for (const [k, v] of Object.entries(t)) assert.equal(THRESHOLDS[k], v, k);
 });
 

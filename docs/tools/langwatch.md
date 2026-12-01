@@ -33,7 +33,7 @@ inkling langwatch sync [--root <reverse root>]
 | --- | --- |
 | `inkling-regression` | `calibration/regression.jsonl` |
 | `inkling-pairs` | `calibration/pairs.jsonl` |
-| `inkling-judge-narrator` | `calibration/jev-narrator.jsonl` |
+| `inkling-judge-narrator` | `calibration/jev-narrator.jsonl`, `calibration/jev-contrast-and.jsonl` |
 | `inkling-judge-constructs` | `calibration/jev-constructs.jsonl` and `jev-constructs2.jsonl`, with a `batch` column |
 | `inkling-reverse-briefs`, `inkling-reverse-results` | the `briefs/` and `results.tsv` under `--root` |
 
