@@ -14,8 +14,9 @@ Usage:
 """
 import argparse, json, os, re, ssl, sys, time, urllib.request, urllib.error
 
-API = "https://api.typesafe.ai/v1/systemone"
-MODEL = "jev-latest"
+# JEV_BASE_URL points the judge at the LangWatch AI gateway; JEV_MODEL names the model the gateway resolves.
+API = os.environ.get("JEV_BASE_URL", "https://api.typesafe.ai").rstrip("/") + "/v1/systemone"
+MODEL = os.environ.get("JEV_MODEL", "jev-latest")
 
 # Shapes from writing-rules + linkedin-voice. Each question is asked of one paragraph.
 QUESTIONS = {
@@ -145,7 +146,7 @@ def main():
     a = ap.parse_args()
 
     text = sys.stdin.read() if a.file == "-" else open(a.file).read()
-    key = os.environ.get("TYPESAFE_API_KEY", "")
+    key = os.environ.get("TYPESAFE_API_KEY") or os.environ.get("LANGWATCH_GATEWAY_KEY", "")
     if not key and os.path.exists(os.path.expanduser("~/.config/typesafe.key")):
         key = open(os.path.expanduser("~/.config/typesafe.key")).read().strip()
     if not key and not a.no_jev:

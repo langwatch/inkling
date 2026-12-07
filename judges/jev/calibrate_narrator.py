@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--cache", default=None)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    key = os.environ.get("TYPESAFE_API_KEY", "")
+    key = os.environ.get("TYPESAFE_API_KEY") or os.environ.get("LANGWATCH_GATEWAY_KEY", "")
     if not key: raise SystemExit("TYPESAFE_API_KEY not set")
     cases = [c for f in a.files for c in read(f)] + [c for f in a.approved for c in approved_cases(f)]
     cache = json.load(open(a.cache)) if a.cache and os.path.exists(a.cache) else {}
