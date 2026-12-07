@@ -66,7 +66,7 @@ def main():
     ap.add_argument("--batch", type=int, default=1, help="1: the paragraph alone; 2: with the paragraph before (CONSTRUCT2)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    key = os.environ.get("TYPESAFE_API_KEY", "")
+    key = os.environ.get("TYPESAFE_API_KEY") or os.environ.get("LANGWATCH_GATEWAY_KEY", "")
     if not key: raise SystemExit("TYPESAFE_API_KEY not set")
     cases = [c for f in a.files for c in read(f)]
     cases += [{"id": f"approved:{os.path.basename(f)}#{i}", "q": None, "yes": False, "text": t, "approved": True} for f in a.approved for i, t in enumerate(approved(f))]
