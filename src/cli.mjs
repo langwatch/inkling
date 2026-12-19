@@ -57,7 +57,7 @@ const USAGE = `inkling: content writing framework for agents
       the average detector: a fresh model writes the headline and claim from the brief alone; a draft close to it is flagged
   inkling judge <file|-> --mode <mode> --audience "<who reads>" [--context "<who wrote it, how big, channel>"] [--first-screen] [--json]
       --first-screen: judge the title, subtitle and first paragraph line by line with the copy checks (writer's side, concession, surprise)
-      step 7, judge on its own (check already runs it): Jev; needs TYPESAFE_API_KEY, JEV_SLOP_API_KEY or ~/.config/typesafe.key,
+      step 7, judge on its own (check already runs it): Jev; needs TYPESAFE_API_KEY, JEV_SLOP_API_KEY, LANGWATCH_GATEWAY_KEY or ~/.config/typesafe.key (JEV_BASE_URL, JEV_MODEL route via the gateway),
       prints NOT RUN and exits 3 without one
   inkling readers prompts <draft> <readers.yaml> --out <dir> [--runs N]
   inkling readers grade <dir>

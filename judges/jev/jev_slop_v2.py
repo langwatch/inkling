@@ -830,7 +830,7 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
         units = [{"text": l.strip(), "cue": None, "visual": ""} for u in units for l in u["text"].splitlines() if l.strip()]
     units, owner_invalid = take_owners(units)
     op, end = opening_ending(units)
-    key = os.environ.get("TYPESAFE_API_KEY", "")
+    key = os.environ.get("TYPESAFE_API_KEY") or os.environ.get("LANGWATCH_GATEWAY_KEY", "")
     kp = os.path.expanduser("~/.config/typesafe.key")
     if not key and os.path.exists(kp): key = open(kp).read().strip()
     if ((jev and not copy) or checks == "jev" or (copy and copy_backend == "jev")) and not key: raise SystemExit("TYPESAFE_API_KEY not set (use --no-jev with --checks claude)")

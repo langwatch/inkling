@@ -47,7 +47,7 @@ export function cleanConfig(dir) {
  */
 export function cleanEnv({ home, config, tmp, extra = {} }) {
   const env = Object.fromEntries(Object.keys(process.env).map((k) => [k, undefined]));
-  const jev = process.env.TYPESAFE_API_KEY || process.env.JEV_SLOP_API_KEY;
+  const jev = process.env.TYPESAFE_API_KEY || process.env.JEV_SLOP_API_KEY || process.env.LANGWATCH_GATEWAY_KEY;
   const nodeDir = dirname(process.execPath);
   return {
     ...env,
@@ -62,6 +62,8 @@ export function cleanEnv({ home, config, tmp, extra = {} }) {
     // Claude Code refuses --dangerously-skip-permissions as root outside a sandbox; the run folder is one.
     ...(process.getuid?.() === 0 ? { IS_SANDBOX: "1" } : {}),
     ...(jev ? { TYPESAFE_API_KEY: jev } : {}),
+    ...(process.env.JEV_BASE_URL ? { JEV_BASE_URL: process.env.JEV_BASE_URL } : {}),
+    ...(process.env.JEV_MODEL ? { JEV_MODEL: process.env.JEV_MODEL } : {}),
     ...(process.env.INKLING_FLOW_PACKAGE ? {} : { INKLING_NO_UPDATE: "1" }),
     ...extra,
   };

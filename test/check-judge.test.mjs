@@ -11,7 +11,7 @@ import { join } from "node:path";
 const bin = new URL("../bin/inkling.mjs", import.meta.url).pathname;
 const jevSlop = new URL("../judges/jev/jev_slop.py", import.meta.url).pathname;
 const fresh = () => mkdtempSync(join(tmpdir(), "inkling-check-judge-"));
-const keyless = () => ({ HOME: fresh(), TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "" });
+const keyless = () => ({ HOME: fresh(), TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "", LANGWATCH_GATEWAY_KEY: "" });
 const run = (args, input, env) => spawnSync(process.execPath, [bin, ...args], { input, encoding: "utf8", env: { ...process.env, ...keyless(), ...env } });
 
 /** A directory holding a python3 that prints `report` as the Jev JSON and records the key it was given. */

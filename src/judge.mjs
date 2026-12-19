@@ -16,7 +16,7 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "judges", "je
  * Any non-empty value counts: a placeholder that an egress proxy swaps for the real key works too.
  */
 export function jevKey(env = process.env) {
-  const key = env.TYPESAFE_API_KEY || env.JEV_SLOP_API_KEY || env.JEV_API_KEY;
+  const key = env.TYPESAFE_API_KEY || env.JEV_SLOP_API_KEY || env.JEV_API_KEY || env.LANGWATCH_GATEWAY_KEY;
   if (key) return key;
   try {
     return readFileSync(join(env.HOME || homedir(), ".config", "typesafe.key"), "utf8").trim();

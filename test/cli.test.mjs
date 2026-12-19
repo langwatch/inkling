@@ -9,7 +9,7 @@ import { judgeArgs } from "../src/judge.mjs";
 
 const bin = new URL("../bin/inkling.mjs", import.meta.url).pathname;
 // No Jev key anywhere, not in the env and not in ~/.config/typesafe.key, so check never calls Jev here.
-const keyless = { HOME: mkdtempSync(join(tmpdir(), "inkling-cli-")), TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "" };
+const keyless = { HOME: mkdtempSync(join(tmpdir(), "inkling-cli-")), TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "", LANGWATCH_GATEWAY_KEY: "" };
 const run = (args, input, env = {}) => spawnSync(process.execPath, [bin, ...args], { input, encoding: "utf8", env: { ...process.env, ...keyless, ...env } });
 
 test("check exits 1 with file:line, rule, why and fix", () => {
@@ -33,7 +33,7 @@ test("check --json is machine readable", () => {
 });
 
 test("judge without a Jev key fails loudly and names what did not run", () => {
-  const r = run(["judge", "-", "--mode", "post"], "text", { TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "" });
+  const r = run(["judge", "-", "--mode", "post"], "text", { TYPESAFE_API_KEY: "", JEV_SLOP_API_KEY: "", JEV_API_KEY: "", LANGWATCH_GATEWAY_KEY: "" });
   assert.equal(r.status, 3);
   assert.match(r.stderr, /NOT RUN/);
   assert.match(r.stderr, /invented scenes, unnamed sources/);

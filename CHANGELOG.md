@@ -3,6 +3,10 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-12-07
+
+- The Jev judge can go through the LangWatch AI gateway: set `JEV_BASE_URL` to the gateway, put a gateway virtual key in `LANGWATCH_GATEWAY_KEY` (read after `JEV_API_KEY`), and set `JEV_MODEL=typesafe/jev-<version>` or a key alias, because the gateway refuses `jev-latest`. Without them nothing changes. See [the judge](docs/tools/judge.md).
+
 ## 2026-12-01
 
 - `formula_shape` and `crammed_claims` no longer flag one sentence that states a situation and its catch with "but" or "mas" ("Everyone got productive, but collaborating got hard"), the line `contrast_and` asks for. "Not X, but Y", "X does A. Y does B." and mirrored halves still fail. On the formula set, precision went from 0.68 to 0.90 and recall from 27 to 26 of 35. See [plain contrasts in copy](docs/tools/judge.md#plain-contrasts-in-copy).

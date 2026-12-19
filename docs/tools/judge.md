@@ -10,7 +10,9 @@ inkling judge titles.md --mode ads --audience "founders who searched for an agen
 
 `inkling check` runs the judge after the lint, so you don't need to run it on its own. Run `inkling judge` for its extra options: `--first-screen` and `--json` with every Jev score.
 
-Inkling reads the key from `TYPESAFE_API_KEY`, `JEV_SLOP_API_KEY`, `JEV_API_KEY` or `~/.config/typesafe.key`, in that order. Without one, `inkling judge` prints `NOT RUN`, names the checks that did not run and exits 3, and `inkling check` prints `JUDGE NOT RUN` at the top and the bottom and exits 3 on a clean lint. A draft is not checked until the judge passes.
+Inkling reads the key from `TYPESAFE_API_KEY`, `JEV_SLOP_API_KEY`, `JEV_API_KEY`, `LANGWATCH_GATEWAY_KEY` or `~/.config/typesafe.key`, in that order. Without one, `inkling judge` prints `NOT RUN`, names the checks that did not run and exits 3, and `inkling check` prints `JUDGE NOT RUN` at the top and the bottom and exits 3 on a clean lint. A draft is not checked until the judge passes.
+
+To send the Jev calls through the LangWatch AI gateway instead of TypeSafe directly, set `JEV_BASE_URL` to the gateway's address (default `https://api.typesafe.ai`; Inkling adds `/v1/systemone`), put a gateway virtual key in `LANGWATCH_GATEWAY_KEY`, and set `JEV_MODEL=typesafe/jev-<version>` (or a model alias on the key), because the gateway refuses the default `jev-latest`, which only TypeSafe itself accepts.
 
 Inkling never checks the key's shape, so a placeholder that an egress proxy swaps for the real key works. The Jev call goes through `HTTPS_PROXY` when it is set. To trust the proxy's certificate authority, set `SSL_CERT_FILE`; without it, the judge adds the file in `REQUESTS_CA_BUNDLE` or else `NODE_EXTRA_CA_CERTS` to the system ones.
 
