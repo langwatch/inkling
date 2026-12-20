@@ -3,6 +3,10 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-12-20
+
+- New labelled set: the owner's blind votes on 82 whole drafts and 83 lines from the writing tree app (`calibration/owner-drafts.jsonl`, `calibration/owner-draft-lines.jsonl`), split by direction. `tools/owner-draft/run.sh` builds the labels from the app, runs the lint and the Jev judge on each draft and scores every judge (Spearman, pairwise accuracy, AUC), and `inkling langwatch log owner-drafts <run.json>` logs a run. On held-out the lint and Jev track his votes a little (Spearman 0.26 and 0.19), no better than draft length; Claude judges, with or without his notes as examples, do not track them, so no whole-draft judge ships. See [owner draft votes](docs/tools/owner-draft.md).
+
 ## 2026-12-01
 
 - `formula_shape` and `crammed_claims` no longer flag one sentence that states a situation and its catch with "but" or "mas" ("Everyone got productive, but collaborating got hard"), the line `contrast_and` asks for. "Not X, but Y", "X does A. Y does B." and mirrored halves still fail. On the formula set, precision went from 0.68 to 0.90 and recall from 27 to 26 of 35. See [plain contrasts in copy](docs/tools/judge.md#plain-contrasts-in-copy).

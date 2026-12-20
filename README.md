@@ -72,6 +72,7 @@ The agent can pick these up at any step. None of them is required to follow the 
 | [Predict](docs/tools/predict.md) | flags a headline or lead that a model with only the brief would write too | Claude subscription |
 | [Budget](docs/tools/budget.md) | sets the time, stops at the best version, lists what is open | free |
 | [Owner judge](docs/tools/owner-judge.md) | approves or rejects a title the way the person who signs off copy would, and passes nothing until it agrees with his held-out verdicts | Claude subscription |
+| [Owner draft votes](docs/tools/owner-draft.md) | the owner's blind votes on whole drafts, and a script that scores every judge against them | Jev for the judge scores |
 | [Calibration](docs/tools/calibration.md) | measures the rules on lines people already approved and rejected | free |
 
 Run them from any folder. They need Node 22 or newer:

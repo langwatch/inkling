@@ -27,6 +27,7 @@ export function repoDatasets(repo = REPO) {
   const constructs = [];
   for (const [f, batch] of [["jev-constructs.jsonl", 1], ["jev-constructs2.jsonl", 2]]) if (existsSync(c(f))) constructs.push(...jsonl(c(f)).map((r) => flat({ batch, before: "", ...r })));
   if (constructs.length) sets.push({ name: "inkling-judge-constructs", entries: constructs });
+  if (existsSync(c("owner-drafts.jsonl"))) sets.push({ name: "inkling-owner-drafts", entries: jsonl(c("owner-drafts.jsonl")).map(flat) });
   return sets;
 }
 
@@ -127,6 +128,32 @@ export async function logCalibration(run, { env } = {}) {
   const { runId, rows } = calibrationRows(run);
   const names = { narrator: "Judge calibration: narrator questions", constructs: "Judge calibration: construct questions", constructs2: "Judge calibration: construct questions, batch 2" };
   return send(cfg, { slug: `inkling-judge-${run.kind}`, name: names[run.kind] ?? `Judge calibration: ${run.kind}`, runId, rows });
+}
+
+/**
+ * An owner-draft scoring run, from the JSON tools/owner-draft/score.py writes: { judges: { name: { split:
+ * metrics } }, rows: [{ id, split, vote, text, scores: { judge: score } }] }. One row per draft with each
+ * judge's score; a last row per judge and split with Spearman, pairwise accuracy and AUC.
+ */
+export function ownerDraftRows(run) {
+  const rows = run.rows.map((r) => ({
+    entry: flat({ id: r.id, split: r.split, piece: r.piece, path: r.path, writer: r.writer ?? "", vote: r.vote, notes: (r.notes ?? []).join(" | "), text: r.text }),
+    predicted: flat(r.scores),
+    evaluations: Object.entries(r.scores).filter(([, v]) => v !== null && v !== undefined).map(([name, score]) => ({ name, score, details: `his vote ${r.vote}` })),
+  }));
+  for (const [name, bySplit] of Object.entries(run.judges)) for (const [split, m] of Object.entries(bySplit)) {
+    rows.push({
+      entry: { id: `metrics:${name}:${split}`, split, text: `agreement of ${name} with his votes on the ${split} split (${m.n} drafts)` },
+      evaluations: [["spearman", m.spearman], ["pairwise", m.pairwise], ["auc", m.auc]].filter(([, v]) => v !== null).map(([k, v]) => ({ name: `${name} ${k}`, evaluator: k, score: Number(v.toFixed(3)) })),
+    });
+  }
+  return rows;
+}
+
+export async function logOwnerDrafts(run, opts = {}) {
+  const cfg = lwConfig(opts.env);
+  if (!cfg) return null;
+  return send(cfg, { slug: "inkling-owner-drafts", name: "Owner draft judge", runId: run.runId ?? `owner-drafts-${stamp()}`, rows: ownerDraftRows(run) });
 }
 
 /** The regression eval: per line the error-level rules that fired and whether that matches the label. */
