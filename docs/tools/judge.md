@@ -131,7 +131,7 @@ The 36 of 36 for `pitch_email` is on cold pitches. It does not show how the ques
 | --- | --- |
 | `pitch_email` | not measured yet |
 
-Two of the 28 founder emails got a flag, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds, and because the follow-up lines are invented.
+Jev flagged two of the 28 founder emails, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds, and because the follow-up lines are invented.
 
 A fifth question, for an email that leaves the whole plan to the reader ("How would you like to proceed?"), was left out: it caught 4 of 8 held-out lines and flagged one of the founder's own emails.
 
