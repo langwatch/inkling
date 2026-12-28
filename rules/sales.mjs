@@ -1,19 +1,24 @@
 // Emails to a customer or a lead who already knows you (--mode message --page sales, docs/process/sales-email.md).
 // Fixed phrases only; the meaning-level checks are Jev's sales questions (docs/tools/judge.md#sales-email-questions).
 const at = { modes: ["message"], pages: ["sales"] };
+// The call, the chat, or something the reader said; not "the meeting room" or "the call center".
+const TALK = String.raw`(?:(?:our|the|your|last|yesterday['’]s|today['’]s) (?:\w+ )?(?:call|chat|conversation|meeting|demo|talk)\b(?! (?:rooms?|cent(?:er|re)s?|lists?|agenda|invites?))|(?:what |something )?you (?:said|told|mentioned|explained|described|shared)\b|your (?:point|story|remark|comment|words)\b)`;
 const mail = (text) => `---\npage: sales\n---\n\n${text}`;
 
 export default [
   {
     id: "kept-thinking",
     ...at,
-    pattern: /\bI(?:['’]ve| have)? (?:keep|kept|been) (?:thinking|coming back)\b|\b(?:got|had) me thinking\b|\b(?:stuck|stayed) with me\b/i,
+    pattern: new RegExp(
+      String.raw`\bI(?:['’]ve| have)? (?:keep|kept|been) (?:thinking|coming back)(?: a lot| back| again)? (?:about|of|on|over|to) ${TALK}|${TALK}(?:[^.!?\n]|\n(?!\n)){0,80}\b(?:(?:got|had) me thinking|(?:stuck|stayed) with me)\b`,
+      "i",
+    ),
     message: "\"I keep thinking about our chat\": stock warmth in front of a pitch. The reader said it, so they know it.",
     fix: "Cut the sentence. Start with what is done or with what you need.",
     source: "founder review, 2026-12-28",
     examples: {
       fail: [mail("I keep thinking about our chat on Tuesday."), mail("Your point about returns got me thinking."), mail("Your story about the night shift stayed with me.")],
-      pass: [mail("I think Tuesday works, let me ask Dana."), mail("I thought the file had two tabs, can you check?")],
+      pass: [mail("I have been thinking about the rack, we need a second one."), mail("I've been thinking about the meeting room, it needs a second screen."), mail("The noise in the server room got me thinking, is the fan broken?"), mail("I think Tuesday works, let me ask Dana."), mail("I thought the file had two tabs, can you check?")],
     },
   },
   {

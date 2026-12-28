@@ -106,6 +106,8 @@ With `--mode message --page sales` ([sales emails](../process/sales-email.md)), 
 | `benefit_pitch` | what a step or a product will do for them: "so you see how much time it saves" | a practical reason the sender needs, a plain step | 0.7 |
 | `pitch_email` | the whole email sounds like a salesperson | a short practical email, even one that asks for a call or a name | 0.6 |
 
+**These judge scores are from the old rows and will be replaced by a rerun.** After the run below, 39 of the 97 lines in `calibration/jev-sales.jsonl` (19 of them held out) were replaced because they were close to examples inside the questions. The new lines have not been scored yet. The thresholds, also used for the private email counts, were picked on the old lines.
+
 Calibration on 2026-12-28 with `judges/jev/calibrate_narrator.py calibration/jev-sales.jsonl --set sales --split heldout`. The set has 97 invented lines, 50 labelled positive and 47 normal business lines with near misses. Thresholds were picked on the `tune` half. The last column adds `--approved calibration/regression.jsonl --approved docs/voice/reference.md`, 69 sentences that are not emails:
 
 | Question | Caught, held out | False flags on normal lines, held out | False flags on approved lines (highest score) |
@@ -122,6 +124,12 @@ On private emails, whole and through `inkling check`, held-out half: 36 cold pit
 | `benefit_pitch` | 17 of 36 | 1 of 28 |
 | `told_back` | 4 of 36 | 0 of 28 |
 | `talks_down` | 1 of 36 | 0 of 28 |
+
+The 36 of 36 for `pitch_email` is on cold pitches. It does not show how the question does on follow-ups to people who know the sender, which is what this page kind is for:
+
+| Question | Rejected follow-ups flagged |
+| --- | --- |
+| `pitch_email` | not measured yet |
 
 Two of the 28 founder emails got a flag, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds, and because the follow-up lines are invented.
 

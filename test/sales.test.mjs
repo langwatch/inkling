@@ -59,8 +59,7 @@ print(json.dumps({"sales": run("message", "sales"), "work": run("message", None)
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout);
     const seen = (run) => new Set(run.paragraphs.flatMap((p) => [...Object.keys(p.checks), ...Object.keys(p.probs ?? {})]).filter((k) => QUESTIONS.includes(k)));
-    assert.deepEqual([...seen(out.sales)].sort(), [...QUESTIONS].sort().filter((q) => seen(out.sales).has(q)));
-    assert.ok(seen(out.sales).has("told_back") && seen(out.sales).has("talks_down"));
+    assert.deepEqual([...seen(out.sales)].sort(), [...QUESTIONS].sort());
     assert.equal(out.sales.paragraphs[0].checks.pitch_email.p, 0.9);
     assert.ok(out.sales.paragraphs.slice(1).every((p) => !("pitch_email" in p.checks)), "asked once, of the whole email");
     assert.equal(seen(out.work).size + seen(out.post).size, 0);
