@@ -3,6 +3,11 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-12-28
+
+- New page kind for emails to a customer or a lead who already knows you: `--mode message --page sales`, or `page: sales` in the front matter and the readers file. It adds the `sales` lint rules (`kept-thinking` and `pitch-denial` fail, `no-news-follow-up` and `empty-call-ask` warn) and judge questions that warn: `told_back`, `talks_down`, `benefit_pitch` and `pitch_email`. Message mode without `--page` works as before. See [sales emails](docs/process/sales-email.md).
+- `calibrate_narrator.py --set sales` scores the sales email questions on `calibration/jev-sales.jsonl`, and `--split heldout` reads only the rows its thresholds were not picked on. See [sales email questions](docs/tools/judge.md#sales-email-questions).
+
 ## 2026-12-20
 
 - New labelled set: the owner's blind votes on 82 whole drafts and 83 lines from the writing tree app (`calibration/owner-drafts.jsonl`, `calibration/owner-draft-lines.jsonl`), split by direction. `tools/owner-draft/run.sh` builds the labels from the app, runs the lint and the Jev judge on each draft and scores every judge (Spearman, pairwise accuracy, AUC), and `inkling langwatch log owner-drafts <run.json>` logs a run. On held-out the lint and Jev track his votes a little (Spearman 0.26 and 0.19), no better than draft length; Claude judges, with or without his notes as examples, do not track them, so no whole-draft judge ships. See [owner draft votes](docs/tools/owner-draft.md).

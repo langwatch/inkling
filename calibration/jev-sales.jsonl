@@ -1,0 +1,98 @@
+// Sentences labelled for the sales email questions (inkling judge --mode message --page sales): benefit_pitch, told_back, talks_down. All invented, English with some Portuguese; the companies and people do not exist. A row without `labels` entries is a line a normal business email may hold, near misses included. `split` was set before scoring: thresholds were picked on tune, the reported numbers come from heldout. Score with judges/jev/calibrate_narrator.py --set sales.
+{"id":"bp-01","sentence":"We can start with the Leeds depot, so you get a feel for how much planning time it saves.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-02","sentence":"Your team sees every invoice, approval and delay on one screen before the month closes.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-03","sentence":"We take care of the migration, without the downtime you would normally expect.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-04","sentence":"That way your nurses spend their time with patients and not with forms.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-05","sentence":"Maybe pick the route with the most returns, so we can see how much the new labels cut.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-06","sentence":"With the shared calendar your coaches never have to chase anyone for a confirmation again.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-07","sentence":"You will know which supplier is late before your customers do.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-08","sentence":"It pays for itself within the first quarter for a team of your size.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-09","sentence":"Once it's live, every store manager gets their own numbers and can act on them straight away.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-10","sentence":"We'd run both machines for a week, so you can compare the output before you commit to anything.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-11","sentence":"This gives your finance team full visibility on what each site spends.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-12","sentence":"You keep the data in your own building, so your auditors have nothing to worry about.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-13","sentence":"Then you can add the other two factories with almost no extra effort on your side.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-14","sentence":"Our onboarding means your new hires are productive from day one.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-15","sentence":"It would let your planners focus on the hard cases while the system does the rest.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-16","sentence":"Assim o seu time economiza horas toda semana sem precisar contratar mais gente.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"bp-17","sentence":"Imagine closing the books in two days instead of ten.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"tune"}
+{"id":"bp-18","sentence":"We'd test it on last year's orders too, so you see exactly where the savings come from.","labels":["benefit_pitch"],"questions":["benefit_pitch"],"split":"heldout"}
+{"id":"tb-01","sentence":"I kept coming back to what you said on Thursday: your drivers waste an hour a day on paper forms.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-02","sentence":"As you mentioned on our call, stock counts are the biggest headache for your branch managers.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-03","sentence":"You told us the board wants the paper archive gone by summer, and that stayed with me.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-04","sentence":"You are looking for a way to plan shifts across all nine sites without spreadsheets.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-05","sentence":"What Northfield is building for rural clinics is really impressive.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-06","sentence":"I came across your company and really like your approach to elderly care.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-07","sentence":"I noticed that you are growing fast and opening new branches across the region.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-08","sentence":"Your talk on cold storage got me thinking about how few companies measure it.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-09","sentence":"I remember how important it is for you that the drivers accept the new app.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-10","sentence":"You already have a strong planning team, and now you want the tools to match.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-11","sentence":"Your focus on quality over speed is what makes your workshop stand out.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-12","sentence":"On the demo your operations lead said the drivers do not trust the current report.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-14","sentence":"I know how much your team cares about getting the first delivery right.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-15","sentence":"Like you explained in our first meeting, the two systems don't talk to each other today.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"tb-16","sentence":"Vi que vocês estão crescendo muito no setor de saúde, parabéns pelo trabalho.","labels":["told_back"],"questions":["told_back"],"split":"heldout"}
+{"id":"tb-17","sentence":"Congrats on everything you and the team have achieved this year.","labels":["told_back"],"questions":["told_back"],"split":"tune"}
+{"id":"td-01","sentence":"I'd pick the Leeds depot from your list and do the stock count there first.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-02","sentence":"I'd say we start with one branch and then grow from there.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-03","sentence":"The best way to do this is one department at a time.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-04","sentence":"You should start with the route that costs you the most.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-05","sentence":"My advice would be to begin small and measure before you expand.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-06","sentence":"What usually works is to have one owner per site and a weekly check.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-07","sentence":"I would recommend that your planners take the training before the launch.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-08","sentence":"Ideally you'd run both systems side by side for a month and then decide.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-09","sentence":"I'd leave the night shift for later, they are the harder group to convince.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-10","sentence":"In my experience you want to get finance on board before you talk to the branches.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-11","sentence":"It would be smart to test it on the returns desk first and roll it out after.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-12","sentence":"Don't start with the biggest site, start where people are most open to change.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-13","sentence":"The key is to get the first three weeks right and build from that.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-14","sentence":"Maybe one of the smaller stores, that way you learn before the big ones go live.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"td-15","sentence":"You want to keep the pilot small, one team and one goal.","labels":["talks_down"],"questions":["talks_down"],"split":"tune"}
+{"id":"td-16","sentence":"O ideal é vocês começarem por uma filial só e depois expandir.","labels":["talks_down"],"questions":["talks_down"],"split":"heldout"}
+{"id":"ok-06","sentence":"Priya, which depot goes first?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-08","sentence":"Does Tuesday at 10 work for you?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-09","sentence":"Grab a time here whenever it suits you: https://cal.example.com/sam","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-10","sentence":"I sent the contract to Lena this morning, she signs for us.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-11","sentence":"Marc, can you sign the order form by Friday?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-12","sentence":"The license is attached, it's valid until the end of March.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-13","sentence":"Can you send me the list of users so I can create the accounts?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-14","sentence":"Could you forward the error message so we can find out where it breaks?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-15","sentence":"I'll join their call on Monday so it's ready when the audit is done.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-16","sentence":"Who will do the setup on your side?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-17","sentence":"Which version are you running?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-18","sentence":"Ana, could you add our two engineers to the shared channel?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-20","sentence":"Yes, Thursday at 3 works, see you there!","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-21","sentence":"You asked about hosting in the EU: yes, it runs in Frankfurt.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-22","sentence":"Here is the diagram you asked for, with the backup server added.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-23","sentence":"We found the bug you reported, the export skipped the last row, it's fixed since this morning.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-24","sentence":"I noticed two accounts on your side got locked out last night, are they still blocked?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-25","sentence":"The quote is 14,000 euros for the first year, for 40 users.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-26","sentence":"Your order form still has the old company name, can you check it before I sign?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-27","sentence":"Thanks for sending the security questions so quickly.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-28","sentence":"Thanks for the call yesterday, the notes are attached.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-29","sentence":"We need your VAT number for the invoice.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-30","sentence":"Can you approve the budget before the 15th?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-31","sentence":"I'm out next week, Lena covers for me.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-33","sentence":"Then we connect the other two sites.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-34","sentence":"We start on the 12th with the Leeds depot.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-35","sentence":"How do I claim the refund for the unused seats?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-36","sentence":"Could you tell me how we can cancel the second subscription?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-37","sentence":"Hey Marc, are you joining the 2pm or should I go ahead with Dana?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-38","sentence":"You can leave that field empty, the import skips it.","before":"The import fails on the middle name.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-39","sentence":"The export takes about a minute for 10,000 rows.","before":"How long does the export take?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-40","sentence":"It runs on your own servers.","before":"Where does it run?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-41","sentence":"The price for the extra site is the same as for the first one.","before":"Does the second site cost more?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-42","sentence":"We moved the training to the 20th because the room was taken.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-43","sentence":"Do you want the invoice on the Dutch or the German company?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-44","sentence":"Are you okay with me sharing the results with our other engineer?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-45","sentence":"I forgot to attach the file, here it is.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-46","sentence":"Let me check with our engineer and come back to you tomorrow.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-47","sentence":"Lena mentioned you're the one who signs for the Leeds office, is that right?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-48","sentence":"You said the 14th on the phone but the invite says the 15th, which one is it?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-49","sentence":"Is there anything missing in the form?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-50","sentence":"Did the new login work?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-51","sentence":"Oi Paulo, segue o contrato assinado em anexo.","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-52","sentence":"Paulo, quem do seu time vai fazer a instalação do servidor?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-53","sentence":"Pode me mandar os nomes pra eu criar os acessos?","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"tune"}
+{"id":"ok-54","sentence":"Vamos marcar uma call na terça? Meu calendário: https://cal.example.com/sam","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}
+{"id":"ok-56","sentence":"Happy New Year!","labels":[],"questions":["benefit_pitch","told_back","talks_down"],"split":"heldout"}

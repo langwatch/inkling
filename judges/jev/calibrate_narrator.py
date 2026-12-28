@@ -7,7 +7,8 @@
 A labelled line is {"id", "sentence", "before"?, "labels": [questions that should say yes], "questions"?: [the only
 questions it counts for, when it was labelled for some of them]}. --approved adds
 every sentence of the approved lines in a regression file, or of the quotes in a voice page, as a no for every question. Prints precision and
-recall per question at several thresholds, and the false positives on approved lines.
+recall per question at several thresholds, and the false positives on approved lines. --set sales scores the sales email
+questions instead (calibration/jev-sales.jsonl), and --split heldout only the rows its thresholds were not picked on.
 """
 import argparse, hashlib, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -50,32 +51,36 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="+")
     ap.add_argument("--approved", action="append", default=[])
+    ap.add_argument("--set", choices=["narrator", "sales"], default="narrator", help="which questions to score: narrator, or the sales email ones")
+    ap.add_argument("--split", help="score only the rows with this split (tune or heldout), for a set that has one")
     ap.add_argument("--cache", default=None)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     key = os.environ.get("TYPESAFE_API_KEY", "")
     if not key: raise SystemExit("TYPESAFE_API_KEY not set")
-    cases = [c for f in a.files for c in read(f)] + [c for f in a.approved for c in approved_cases(f)]
+    defs, questions, thresholds = ((v2.SALES_DEFS, v2.SALES_Q, v2.SALES_THRESHOLDS) if a.set == "sales" else
+                                   (v2.NARRATOR_DEFS, v2.NARRATOR_Q, v2.NARRATOR_THRESHOLDS))
+    cases = [c for f in a.files for c in read(f) if not a.split or c.get("split") == a.split] + [c for f in a.approved for c in approved_cases(f)]
     cache = json.load(open(a.cache)) if a.cache and os.path.exists(a.cache) else {}
-    qhash = hashlib.sha1(json.dumps(v2.NARRATOR_Q, sort_keys=True).encode()).hexdigest()[:10]
+    qhash = hashlib.sha1(json.dumps(questions, sort_keys=True).encode()).hexdigest()[:10]
     def one(c):
         state = v2.narrator_state(c.get("before", ""), c["sentence"])
         k = qhash + ":" + hashlib.sha1(state.encode()).hexdigest()
         if k not in cache:
-            r = v2.v1.ask_jev(state, v2.NARRATOR_Q, key)
+            r = v2.v1.ask_jev(state, questions, key)
             cache[k] = {q: round(v.get("noul", 0.0), 3) for q, v in r["answers"].items()}
         return {**c, "probs": cache[k]}
     lw_hook.install(v2)
     with ThreadPoolExecutor(4) as ex:
         scored = list(ex.map(one, cases))
-    lw_hook.finish("narrator", scored, lambda c: v2.narrator_state(c.get("before", ""), c["sentence"]), v2.NARRATOR_DEFS, v2.NARRATOR_THRESHOLDS)
+    lw_hook.finish(a.set, scored, lambda c: v2.narrator_state(c.get("before", ""), c["sentence"]), defs, thresholds)
     if a.cache:
         os.makedirs(os.path.dirname(a.cache) or ".", exist_ok=True)
         json.dump(cache, open(a.cache, "w"))
     if a.json:
         print(json.dumps(scored, indent=1)); return
     print(f"{len(scored)} sentences, {sum(1 for c in scored if c.get('approved'))} from approved lines")
-    for q in v2.NARRATOR_DEFS:
+    for q in defs:
         mine = [c for c in scored if q in c.get("questions", [q])]
         if not mine: continue
         pos = sum(1 for c in mine if q in c["labels"])
@@ -86,7 +91,7 @@ def main():
             fp = [c for c in mine if q not in c["labels"] and c["probs"][q] >= t]
             prec = tp / (tp + len(fp)) if tp + len(fp) else 1.0
             print(f"  {t:<9}  {prec:<9.2f}  {tp / pos if pos else 0:<6.2f}  {len(fp):<6}  {sum(1 for c in fp if c.get('approved'))}")
-        t = v2.NARRATOR_THRESHOLDS[q]
+        t = thresholds[q]
         for c in mine:
             hit = c["probs"][q] >= t
             if hit != (q in c["labels"]):

@@ -81,9 +81,11 @@ export const THRESHOLDS = { default: 0.7, unsurprising: 0.75, writer_side: 0.75,
   // Construct questions, one Jev call per paragraph; thresholds from calibration/jev-constructs.jsonl (docs/research/rule-audit.md).
   mirrored_pair: 0.45, rule_of_three: 0.7, negative_quantity: 0.9, modal_hedge: 0.5, signpost: 0.9, fake_epiphany: 0.35, closer: 0.5, engagement_bait: 0.95, vague_group: 0.95, personified_abstraction: 0.7, training_tense: 0.45, concession: 0.9, clipped_condition: 0.75, stating_priors: 0.85, slogan_equation: 0.65, instruction_register: 0.8,
   // The second batch reads each paragraph with the one before; questions outside the mode are not asked.
-  tense_mismatch: 0.4, lecture_turn: 0.85, overclaim: 0.85, shorthand_heading: 0.6, dramatic_heading: 0.85, narrated_flow: 0.65, guide_preamble: 0.95, category_headline: 0.45, writer_side_line: 0.75, crammed_headline: 0.9, lede_shape: 0.75, number_no_meaning: 0.9, dangling_reference: 0.85, elegant_variation: 0.75, colon_list: 0.9, aside_jump: 0.4, docs_scene_opener: 0.85, timeline_when: 0.8, fragment_tagline: 0.65, staged_experiment: 0.55, known_mechanism: 0.85 };
+  tense_mismatch: 0.4, lecture_turn: 0.85, overclaim: 0.85, shorthand_heading: 0.6, dramatic_heading: 0.85, narrated_flow: 0.65, guide_preamble: 0.95, category_headline: 0.45, writer_side_line: 0.75, crammed_headline: 0.9, lede_shape: 0.75, number_no_meaning: 0.9, dangling_reference: 0.85, elegant_variation: 0.75, colon_list: 0.9, aside_jump: 0.4, docs_scene_opener: 0.85, timeline_when: 0.8, fragment_tagline: 0.65, staged_experiment: 0.55, known_mechanism: 0.85,
+  // Sales email questions (--mode message --page sales); thresholds from calibration/jev-sales.jsonl.
+  told_back: 0.65, talks_down: 0.7, benefit_pitch: 0.7, pitch_email: 0.6 };
 /** Flags that warn: over threshold, they are reported but never fail the draft, because an approved line scores within 0.1 of the threshold. */
-export const WARN = new Set(["undefined_subject", "signpost", "engagement_bait", "concession", "instruction_register", "tense_mismatch", "guide_preamble", "number_no_meaning", "dangling_reference", "elegant_variation", "colon_list", "known_mechanism"]);
+export const WARN = new Set(["undefined_subject", "signpost", "engagement_bait", "concession", "instruction_register", "tense_mismatch", "guide_preamble", "number_no_meaning", "dangling_reference", "elegant_variation", "colon_list", "known_mechanism", "told_back", "talks_down", "benefit_pitch", "pitch_email"]);
 /** The copy checks: they block only in the modes written as copy, and advise in the rest. */
 export const COPY_FLAGS = new Set(["unsurprising", "concedes_or_hedges", "writer_side", "formula_shape", "crammed_claims", "wrong_register"]);
 export const COPY_MODES = new Set(["ads", "x", "deck"]);
@@ -186,6 +188,10 @@ export const REWRITES = {
   fragment_tagline: "Say it as one sentence with a verb.",
   staged_experiment: "Explain how the system works; say what a model did inside it.",
   known_mechanism: "Skip why the problem happens; show what changes for the visitor.",
+  told_back: "Cut it. They were on the call and they know their own plans. Start with what is done or with what you need.",
+  talks_down: "Ask instead of advising: a short question to one named person about the thing you need (\"Dana, which depot goes first?\").",
+  benefit_pitch: "Stop at the step. They already want it, so cut the \"so you can...\" part and any line on what they will get.",
+  pitch_email: "Say what is done in one line, then one question per person you need something from, then stop.",
   dramatic_never: "Say it plainly: \"cases it didn't look at\", not \"cases it never looked at\". Keep \"never\" for a real, lasting rule (\"the key never leaves the vault\"). See \"No unpacking\" in step 6.",
 };
 

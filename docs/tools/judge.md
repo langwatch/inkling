@@ -95,6 +95,38 @@ On 2026-11-29 the owner's verdicts on 162 lines of four launch video scripts wen
 
 `undefined_subject` stays a warning: an approved line sits 0.03 under its threshold, inside the run-to-run drift. Its regex, `narrator/undefined-subject` in `inkling check`, stays too: it caught 5 positives Jev scored under 0.8, with no false flag on an approved line. The other two regexes caught nothing Jev missed and were deleted.
 
+## Sales email questions
+
+With `--mode message --page sales` ([sales emails](../process/sales-email.md)), Jev answers three more questions per sentence and one on the whole email. All four warn and never fail the check.
+
+| Flag | Yes for | No for | Warns at |
+| --- | --- | --- | --- |
+| `told_back` | telling the reader what they said, want or build, or praising it | answering what they asked, reporting a problem in their account | 0.65 |
+| `talks_down` | advice on how to do their own work that they did not ask for: "I'd pick your smallest warehouse" | a direct question, a proposed call, an answer to a bug they brought | 0.7 |
+| `benefit_pitch` | what a step or a product will do for them: "so you see how much time it saves" | a practical reason the sender needs, a plain step | 0.7 |
+| `pitch_email` | the whole email sounds like a salesperson | a short practical email, even one that asks for a call or a name | 0.6 |
+
+Calibration on 2026-12-28 with `judges/jev/calibrate_narrator.py calibration/jev-sales.jsonl --set sales --split heldout`. The set has 97 invented lines, 50 labelled positive and 47 normal business lines with near misses. Thresholds were picked on the `tune` half. The last column adds `--approved calibration/regression.jsonl --approved docs/voice/reference.md`, 69 sentences that are not emails:
+
+| Question | Caught, held out | False flags on normal lines, held out | False flags on approved lines (highest score) |
+| --- | --- | --- | --- |
+| `told_back` | 4 of 8 (two more score 0.64) | 0 of 25 | 0 of 69 (0.61) |
+| `talks_down` | 8 of 8 | 0 of 25 | 3 of 69 (0.89) |
+| `benefit_pitch` | 9 of 9 | 0 of 25 | 0 of 69 (0.65) |
+
+On private emails, whole and through `inkling check`, held-out half: 36 cold pitches, 28 emails a founder typed himself. None of it is in the repo:
+
+| Question | Cold pitches flagged | Founder's own emails flagged |
+| --- | --- | --- |
+| `pitch_email` | 36 of 36 | 2 of 28 |
+| `benefit_pitch` | 17 of 36 | 1 of 28 |
+| `told_back` | 4 of 36 | 0 of 28 |
+| `talks_down` | 1 of 36 | 0 of 28 |
+
+Two of the 28 founder emails got a flag, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds, and because the follow-up lines are invented.
+
+A fifth question, for an email that leaves the whole plan to the reader ("How would you like to proceed?"), was left out: it caught 4 of 8 held-out lines and flagged one of the founder's own emails.
+
 ## Construct questions
 
 In every mode but legal, Jev also answers one question per construct for each paragraph, all in the same call: mirrored pairs, rule-of-three punchlines, claims defined by how little something does, modal hedges, signposts, fake epiphanies, closers, sign-off bait, vague groups, personified abstractions, present tense for finished training, concessions, clipped conditions, stated priors, `The X is the Y` taglines and orders in explaining prose. They replaced or back up regex rules that missed the same shape in another tense, word order or synonym; [the rule audit](../research/rule-audit.md) has the probes and says which regex went.
@@ -186,6 +218,7 @@ Some flags print as advisory and never fail, by mode:
 | `fragment_tagline` under 0.75 | script |
 | `context_gap` | every mode but script, ads, x, deck and landing |
 | `contrast_and` | every mode but script, ads, x, deck and landing |
+| `told_back`, `talks_down`, `benefit_pitch`, `pitch_email` | message with `--page sales`, the only page that asks them |
 | every flag on a line under an owner marker | every mode, see [owner-written lines](waivers.md#owner-written-lines) |
 
 In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap`, `contrast_and` and the `numbers/number-opener` lint rule always fail. `weak_opening` and `weak_ending` fail only on the first and last paragraph of a script with 3 or more paragraphs: judged on single lines, they flagged the owner's approved launch video lines about as often as his rejected ones. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75: on the 162 training lines, judged one by one, 0.75 flags 6 of 82 rejected lines and 3 of 80 approved ones, and 0.8 flags 2 and 3.
@@ -218,6 +251,10 @@ Every flag prints its fix:
 | weak_ending | End on the last fact or cut the closer. No moral, summary or product aside. |
 | context_gap | Say what the name is the first time the viewer hears it, or use the words the viewer already has. A name, number or result they can't place stops them. |
 | contrast_and | The second clause goes against the first, so join them with "but" ("mas" in Portuguese), not "and": "Everyone got faster, but working together got harder." |
+| told_back (sales email) | Cut it. They were on the call and they know their own plans. Start with what is done or with what you need. |
+| talks_down (sales email) | Ask instead of advising: a short question to one named person about the thing you need ("Dana, which depot goes first?"). |
+| benefit_pitch (sales email) | Stop at the step. They already want it, so cut the "so you can..." part and any line on what they will get. |
+| pitch_email (sales email) | Say what is done in one line, then one question per person you need something from, then stop. |
 | dramatic_never | Say it plainly: "cases it didn't look at", not "cases it never looked at". Keep "never" for a real, lasting rule. Part of [No unpacking](../process/6-draft.md#no-unpacking). |
 
 The table is `REWRITES` in `src/judge.mjs`.

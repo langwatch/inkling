@@ -116,6 +116,11 @@ export const PAGE_VISITORS = {
     question: "What does the sender want from you, and what would you answer?",
     leaves: "A reader who says it reads like a memo, an announcement or a lecture instead of a message from someone they work with, or who felt talked down to by things explained that they already know, is trust_breaking.",
   },
+  sales: {
+    state: "Someone from a supplier you already talk to sent you this about work you both have open: you were on the calls, you know what their product does and you already want it. You read it on your phone between two other things.",
+    question: "What do you have to do now, and what would you answer, word for word?",
+    leaves: "A reader who says it reads like a salesperson, who is told what they said or want, who is told how to do their own work, or who can't say which question is theirs, is trust_breaking.",
+  },
   talk: {
     state: "You are in the room for a talk by someone from your own field, maybe someone you know: you use the same tools and words they do, the English terms included, and you hear it once, in order.",
     question: "What did you take away, and what would you tell a colleague about it afterwards?",
@@ -135,7 +140,7 @@ function pageOfContext(context = {}) {
 }
 
 export function stanceOf(context = {}) {
-  const stance = context.stance ?? (["proposal", "message", "talk"].includes(context.page) ? "warm" : "cold");
+  const stance = context.stance ?? (["proposal", "message", "sales", "talk"].includes(context.page) ? "warm" : "cold");
   if (!STANCES[stance]) throw new Error(`unknown stance ${stance}; one of ${Object.keys(STANCES).join(", ")}`);
   return stance;
 }
@@ -272,7 +277,7 @@ export function readReadersFile(path) {
   if (data.result && skimmers.length && !expectations.some((e) => e.id === "skim_gets_result")) expectations.push({ ...skimResultExpectation(data.result), applies_to: skimmers });
   // A message's or a talk's reader already knows every name in it: names_explained is off unless `names: true`,
   // and known_terms_left_alone checks nothing they know got explained (`known_terms: false` turns it off).
-  const warmPage = ["message", "talk"].includes(data.page);
+  const warmPage = ["message", "sales", "talk"].includes(data.page);
   if (warmPage && data.known_terms !== false && !expectations.some((e) => e.id === KNOWN_TERMS_EXPECTATION.id)) expectations.push({ ...KNOWN_TERMS_EXPECTATION });
   if ((data.names ?? !warmPage) && !expectations.some((e) => e.id === NAMES_EXPECTATION.id)) expectations.push({ ...NAMES_EXPECTATION });
   if (typeof data.feeling === "string" && data.feeling.trim() && !expectations.some((e) => e.id === "felt_as_intended")) expectations.push(feelingExpectation(data.feeling));

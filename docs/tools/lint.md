@@ -55,6 +55,7 @@ Today one rule warns: `narrator/question-opener`, a piece that opens with a ques
 | deck | slide titles, bullet counts and lengths, prose on slides |
 | pitch | headlines from the writer's side, concessions, worry lines, crammed headlines, investor and legal precision |
 | blog | in `post` mode: made-up placeholder companies (ACME, Contoso, Northwind, frontmatter included), `Short answer:` labels under a title that asks nothing, contest headings such as `Where each improver broke`, `We gave three models...` framing, the audience's own terms missing or swapped for stand-ins (`--terms "evals=measurements|scores"`), code blocks over 8 lines or more than 3 of them. Without a term list, nothing checks for one thing named several ways: a Jev check on whole posts (2026-11-13) scored two approved posts 0.55 and 0.62 and three flawed ones 0.58 to 0.84, too close to use. A blog lede over 28 words (two lines) is an error from `pitch/long-subtitle` |
+| sales | with `--mode message --page sales`: "I keep thinking about our chat", saying it is not a pitch, follow-ups with no news (warning), a call ask with no subject (warning); see [sales emails](../process/sales-email.md) |
 | slogan | taglines such as `Fail your copy before your readers do`, clipped fragments, `more than a X` |
 | house-langwatch | LangWatch product names, only with `--house langwatch` |
 

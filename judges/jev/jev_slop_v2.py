@@ -249,6 +249,52 @@ def narrator_checks(units, key, questions=None, carry=True):
                 if pr > out[i].get(k, {}).get("p", -1): out[i][k] = {"p": pr, "quote": sent, "fix": ""}
     return out, tokens
 
+# Sales questions: an email to a customer or a lead you already know (--mode message --page sales), one sentence at a
+# time with the text before it, asked in their own call. Set and thresholds: calibration/jev-sales.jsonl (docs/tools/judge.md).
+SALES_DEFS = {
+    "benefit_pitch": "The sentence sells: it tells the reader what good a step, a test, a tool or a service will do for them, "
+        "a payoff they did not ask about, often stuck on the end with 'so you can', 'so we can see if', 'without "
+        "the', or told as what they will get. Yes: 'We could begin with the returns desk, so you see how much "
+        "time it saves'; 'Your managers get every shift, cost and absence in one place before payday'; 'We plug "
+        "in senior builders, without the hiring overhead'; 'That way your files stay in your own building'. No "
+        "when the reason is a practical one the sender needs to do the work ('Can you send me the log so I can "
+        "find the error?'; 'Send me the names so I can create the accounts'); when it only says when or how "
+        "something happens ('I'll join their call so it's ready by Friday'; 'Then we connect the other sites'); "
+        "for a plain fact, a fix, an answer to a question, a request, or a sentence that names a step and stops.",
+    "told_back": "The sentence tells the reader something about themselves that they already know: what they said on a "
+        "call, what they want, what they are building, or praise for it. Yes: 'I was thinking about what you said "
+        "on Tuesday: your drivers lose an hour a day on paperwork'; 'As you mentioned, the hard part for your "
+        "team is the month-end close'; 'Your work on claims automation is impressive'; 'I saw that you are "
+        "building a platform for clinics'; 'Your post about night shifts made me laugh'. No when the sender "
+        "answers or does something the reader asked for ('Here is the diagram you asked for'; 'You asked about EU "
+        "hosting: yes, it runs in Frankfurt'); when it reports a problem, a bug or a fact from the reader's "
+        "account that needs an answer; when it thanks them for something they did; or when it names a person, a "
+        "document or a date to act on it.",
+    "talks_down": "The sender tells the reader how their own work should be done, as the expert who knows better: advice or "
+        "a method they did not ask for. Yes: 'I'd pick your smallest warehouse and run the count there first'; "
+        "'I'd say we start small and grow from there'; 'The right way to roll this out is site by site'; 'You "
+        "should begin with your most expensive route'. No for a direct question ('Which site goes first?'); for "
+        "proposing a call or a date; for the sender saying what he will do himself ('I'll send the license "
+        "today'); for feedback the reader asked for; or for an answer to a technical question or a bug the reader "
+        "brought ('You can leave that field empty, the import skips it').",
+}
+SALES_THRESHOLDS = {"benefit_pitch": 0.7, "told_back": 0.65, "talks_down": 0.7}
+SALES_Q = {k: "The text has the context before, then the sentence to judge. Judge only the sentence after "
+           f"'Sentence:'. Answer yes only if it has this problem. {d}" for k, d in SALES_DEFS.items()}
+# The same page kind, asked once of the whole email.
+PITCH_EMAIL_Q = ("Read the whole email. Answer yes only if it sounds like a salesperson: it explains the value of what is "
+    "offered, builds up to the ask, or keeps the reader warm with an open question, instead of saying what is "
+    "done, what is needed and from whom, the way a busy colleague writes. Answer no for a short practical "
+    "email, even when it asks for a call, a decision or a name.")
+
+def is_sales(mode, page):
+    return mode == "message" and page == "sales"
+
+def pitch_email(units, key):
+    r = v1.ask_jev("\n\n".join(u["text"] for u in units), {"pitch_email": PITCH_EMAIL_Q}, key)
+    return round(r["answers"]["pitch_email"].get("noul", 0.0), 3), r.get("usage", {}).get("input_tokens", 0)
+
+
 # Construct questions: meaning-level shapes a regex only approximates (docs/research/rule-audit.md). All of them go
 # to Jev in one call per paragraph (--constructs). Examples here are made up; none comes from the labelled set.
 CONSTRUCT_DEFS = {
@@ -847,6 +893,9 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
               ex.submit(narrator_checks, units, key, {k: NARRATOR_Q[k] for k in COPY_NARRATOR}, False) if key and copy else None)
         fk = ex.submit(construct_checks, units, key, None, mode, page) if key and constructs else None
         fo = ex.submit(proposal_opening, units, op, key) if key and mode == "proposal" else None
+        sales = bool(key and units and is_sales(mode, page))
+        fs = ex.submit(narrator_checks, units, key, SALES_Q) if sales else None
+        fp = ex.submit(pitch_email, units, key) if sales else None
         named = fc.result()
         if isinstance(named, tuple): named, t = named; tokens += t
         if fo:
@@ -871,6 +920,18 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
                     named[i].update({k: {**v, "p": 1.0} for k, v in n.items() if not k.startswith("_") and v["p"] >= NARRATOR_THRESHOLDS[k]})
                 else: named[i].update({k: v for k, v in n.items() if not k.startswith("_")})
                 named[i]["_narrator"] = n["_narrator"]
+        if fs:
+            found, t = fs.result(); tokens += t
+            for i, n in enumerate(found):
+                hits = {k: v for k, v in n.items() if k != "_narrator"}
+                if copy:
+                    named[i].setdefault("_probs", {}).update({k: v["p"] for k, v in hits.items()})
+                    named[i].update({k: {**v, "p": 1.0} for k, v in hits.items() if v["p"] >= SALES_THRESHOLDS[k]})
+                else: named[i].update(hits)
+                named[i]["_narrator"] = (named[i].get("_narrator") or []) + n["_narrator"]
+            p, t = fp.result(); tokens += t
+            if copy: named[0].setdefault("_probs", {})["pitch_email"] = p
+            named[0]["pitch_email"] = {"p": p, "quote": "the whole email", "fix": ""}
         if fk:
             found, t = fk.result(); tokens += t
             for i, n in enumerate(found):
@@ -886,7 +947,7 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
                        "checks": checks, "advisory": sorted(k for k in checks if k in ADVISORY or u.get("owner")), "owner": u.get("owner"),
                        "extract": named[i].get("_extract"), "probs": named[i].get("_probs"), "narrator": named[i].get("_narrator"),
                        "tics": tics[i], "regex": v1.regex_hits(u["text"])})
-    names = (COPY if copy else NAMED) + (["problem_opening"] if mode == "proposal" else []) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
+    names = (COPY if copy else NAMED) + (["problem_opening"] if mode == "proposal" else []) + ([*SALES_DEFS, "pitch_email"] if is_sales(mode, page) else []) + ["dramatic_never"] + (list(NARRATOR_DEFS) if narrator else list(COPY_NARRATOR) if copy else []) + (list(CONSTRUCT_DEFS) + list(CONSTRUCT2_DEFS) if constructs else [])
     if copy:  # per line: 10 minus 2 per copy flag, so lines can be ranked against each other
         for it in report:
             it["line_score"] = max(0.0, 10.0 - sum(SCORE_WEIGHTS.get(k, 1.0) for k in it["checks"] if k not in it["advisory"]) - (0 if it["owner"] else 0.5 * len(it["regex"])))

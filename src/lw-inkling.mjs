@@ -24,6 +24,7 @@ export function repoDatasets(repo = REPO) {
   if (existsSync(c("regression.jsonl"))) sets.push({ name: "inkling-regression", entries: jsonl(c("regression.jsonl")).map(flat) });
   if (existsSync(c("pairs.jsonl"))) sets.push({ name: "inkling-pairs", entries: jsonl(c("pairs.jsonl")).map(flat) });
   if (existsSync(c("jev-narrator.jsonl"))) sets.push({ name: "inkling-judge-narrator", entries: jsonl(c("jev-narrator.jsonl")).map((r) => flat({ before: "", ...r })) });
+  if (existsSync(c("jev-sales.jsonl"))) sets.push({ name: "inkling-judge-sales", entries: jsonl(c("jev-sales.jsonl")).map((r) => flat({ before: "", ...r })) });
   const constructs = [];
   for (const [f, batch] of [["jev-constructs.jsonl", 1], ["jev-constructs2.jsonl", 2]]) if (existsSync(c(f))) constructs.push(...jsonl(c(f)).map((r) => flat({ batch, before: "", ...r })));
   if (constructs.length) sets.push({ name: "inkling-judge-constructs", entries: constructs });
@@ -126,7 +127,7 @@ export async function logCalibration(run, { env } = {}) {
   const cfg = lwConfig(env);
   if (!cfg) return null;
   const { runId, rows } = calibrationRows(run);
-  const names = { narrator: "Judge calibration: narrator questions", constructs: "Judge calibration: construct questions", constructs2: "Judge calibration: construct questions, batch 2" };
+  const names = { narrator: "Judge calibration: narrator questions", sales: "Judge calibration: sales email questions", constructs: "Judge calibration: construct questions", constructs2: "Judge calibration: construct questions, batch 2" };
   return send(cfg, { slug: `inkling-judge-${run.kind}`, name: names[run.kind] ?? `Judge calibration: ${run.kind}`, runId, rows });
 }
 

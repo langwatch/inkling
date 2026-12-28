@@ -37,10 +37,10 @@ export function loadProduct(spec, base = process.cwd()) {
 
 /**
  * The readers file's audience: the product plus the segments this piece is for. Refuses a file without one.
- * `page: message` and `page: talk` go to people who share your context; their personas are the audience.
+ * `page: message`, `page: sales` and `page: talk` go to people who share your context; their personas are the audience.
  */
 export function resolveAudience(data, path) {
-  const warm = ["message", "talk"].includes(data.page ?? data.context?.page);
+  const warm = ["message", "sales", "talk"].includes(data.page ?? data.context?.page);
   const a = data.audience;
   if (!a) {
     if (warm) return null;

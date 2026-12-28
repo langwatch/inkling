@@ -18,6 +18,11 @@ export const MODES = {
     label: "a message to people who share your context (chat, a thread reply, an email to a teammate, a talk to people who know you): your order, their names, the channel's register",
     // A run of thought stays one block, so the limit only stops a wall nobody would send.
     paragraphWords: 200,
+    defaultPage: "work",
+    pages: {
+      work: { label: "people you work with: a chat, a thread reply, an internal note" },
+      sales: { label: "an email to a customer or a lead who already knows you: what is done, then one named person per ask, no pitch (docs/process/sales-email.md)" },
+    },
   },
   ads: {
     label: "marketing, ads, landing copy, titles: a business mind, lead with strengths, never concede",
