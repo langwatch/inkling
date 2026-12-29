@@ -74,6 +74,7 @@ function waiverFor(map, rule) {
 export function ruleApplies(rule, mode, page = null) {
   if (rule.notModes?.includes(mode)) return false;
   if (rule.pages && page && !rule.pages.includes(page)) return false;
+  if (page && rule.notPages?.includes(page)) return false;
   return !rule.modes || modeFamily(mode).some((m) => rule.modes.includes(m));
 }
 

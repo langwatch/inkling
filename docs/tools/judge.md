@@ -230,7 +230,10 @@ Some flags print as advisory and never fail, by mode:
 | `context_gap` | every mode but script, ads, x, deck and landing |
 | `contrast_and` | every mode but script, ads, x, deck and landing |
 | `told_back`, `talks_down`, `benefit_pitch`, `pitch_email` | message with `--page sales`, the only page that asks them |
+| `modal_hedge` | message with `--page sales`: "I can help your team set up the scanners" is a plain offer there |
 | every flag on a line under an owner marker | every mode, see [owner-written lines](waivers.md#owner-written-lines) |
+
+With `--page sales`, `weak_opening` and `weak_ending` are not asked: they were written for articles and scripts, and they failed an approved email on its greeting and its sign-off.
 
 In a spoken script, `invented_scene`, `mirrored_pair`, `unnamed_source`, `context_gap`, `contrast_and` and the `numbers/number-opener` lint rule always fail. `weak_opening` and `weak_ending` fail only on the first and last paragraph of a script with 3 or more paragraphs: judged on single lines, they flagged the owner's approved launch video lines about as often as his rejected ones. `fragment_tagline` fails from 0.75 and advises between 0.65 and 0.75: on the 162 training lines, judged one by one, 0.75 flags 6 of 82 rejected lines and 3 of 80 approved ones, and 0.8 flags 2 and 3.
 

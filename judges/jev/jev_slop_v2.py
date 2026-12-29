@@ -880,12 +880,14 @@ def run(path, script=False, checks="claude", jev=True, threshold=0.5, with_ai=Fa
     kp = os.path.expanduser("~/.config/typesafe.key")
     if not key and os.path.exists(kp): key = open(kp).read().strip()
     if ((jev and not copy) or checks == "jev" or (copy and copy_backend == "jev")) and not key: raise SystemExit("TYPESAFE_API_KEY not set (use --no-jev with --checks claude)")
+    # An email opens on a greeting and ends on a sign-off, so a sales email gets no opening or ending question.
+    edges = ([], None) if is_sales(mode, page) else (op, end)
     tokens = 0
     if docs: TICS.update(v1.DOCS_QUESTIONS)
     with ThreadPoolExecutor(2) as ex:
         fc = ((ex.submit(checks_copy_jev, units, key, audience) if copy_backend == "jev" else ex.submit(checks_copy, units, audience)) if copy else
-              ex.submit(checks_claude, units, script, op, end) if checks == "claude" else
-              ex.submit(checks_jev, units, script, op, end, key))
+              ex.submit(checks_claude, units, script, *edges) if checks == "claude" else
+              ex.submit(checks_jev, units, script, *edges, key))
         # Jev's prose tics (gravitas_closer, rhetorical_question_hook...) misfire on one-line titles: off in copy mode
         ft = ex.submit(jev_tics, units, key, with_ai) if jev and not copy else None
         fn = ex.submit(never_checks, units, key, lang) if key else None

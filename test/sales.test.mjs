@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { RULES } from "../rules/index.mjs";
 import { lint } from "../src/engine.mjs";
-import { REWRITES, THRESHOLDS, WARN } from "../src/judge.mjs";
+import { REWRITES, THRESHOLDS, WARN, verdict } from "../src/judge.mjs";
 import { readReadersFile } from "../src/readers.mjs";
 
 const SCRIPT = new URL("../judges/jev/jev_slop_v2.py", import.meta.url).pathname;
@@ -62,6 +62,9 @@ print(json.dumps({"sales": run("message", "sales"), "work": run("message", None)
     assert.deepEqual([...seen(out.sales)].sort(), [...QUESTIONS].sort());
     assert.equal(out.sales.paragraphs[0].checks.pitch_email.p, 0.9);
     assert.ok(out.sales.paragraphs.slice(1).every((p) => !("pitch_email" in p.checks)), "asked once, of the whole email");
+    const edges = (run) => run.paragraphs.flatMap((p) => Object.keys(p.checks)).filter((k) => k === "weak_opening" || k === "weak_ending");
+    assert.deepEqual(edges(out.sales), []);
+    if (!copy) assert.deepEqual(edges(out.work), ["weak_opening", "weak_ending"]);
     assert.equal(seen(out.work).size + seen(out.post).size, 0);
     for (const [k, v] of Object.entries(out.t)) assert.equal(THRESHOLDS[k], v, k);
   });
@@ -73,4 +76,22 @@ test("page: sales in a readers file is warm, needs no audience and leaves known 
   const r = readReadersFile(spec);
   assert.ok(r.expectations.some((e) => e.id === "known_terms_left_alone"));
   assert.ok(!r.expectations.some((e) => e.id === "names_explained"));
+});
+
+test("a sales email may open a sentence with So and carry two exclamation marks", () => {
+  const rules = (text, page) => lint({ text, mode: "message", page, rules: RULES }).map((h) => h.rule);
+  const two = "Hey Priya,\n\nThe supplier form is in!\n\nSo we can book the van now.\n\nHappy New Year!";
+  const found = (text, page) => rules(text, page).filter((r) => r === "narrator/so-opener" || r === "punctuation/exclamation-marks").sort();
+  assert.deepEqual(found(two, "sales"), []);
+  assert.deepEqual(found(two, "work"), ["narrator/so-opener", "punctuation/exclamation-marks"]);
+  assert.deepEqual(found(`${two}\n\nSee you soon!`, "sales"), ["punctuation/exclamation-marks"]);
+});
+
+test("modal_hedge warns on a sales page and fails elsewhere", () => {
+  const report = { paragraphs: [{ n: 1, text: "I can help your team with the scanners.", checks: { modal_hedge: { p: 0.9 } }, tics: {}, regex: [] }] };
+  const sold = verdict(report, null, null, { mode: "message", page: "sales" });
+  assert.equal(sold.pass, true);
+  assert.deepEqual(sold.advisory.map((f) => f.why), ["advisory on a sales page"]);
+  assert.equal(verdict(report, null, null, { mode: "message", page: "work" }).pass, false);
+  assert.equal(verdict(report, null, null, { mode: "message" }).pass, false);
 });

@@ -235,6 +235,8 @@ export default [
   },
   {
     id: "so-opener",
+    // People type "So we can plan it" in an email; the tic is a spoken and published one.
+    notPages: ["sales"],
     pattern: /^\W*so\b(?![\s-]+(?:far|called|much|many|long as)\b)/i,
     message: "A sentence that opens with \"So\". It is a verbal tic: the sentence works without it.",
     fix: "Drop the \"So\" and start on the subject, or say the link: \"And\", \"That's why\", \"Next\".",

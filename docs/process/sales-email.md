@@ -65,6 +65,8 @@ Or put `page: sales` in the front matter. On top of the message checks, this pag
 - When `kept-thinking` or `pitch-denial` fails, cut the sentence. Both are stock sales phrases.
 - When `no-news-follow-up`, `empty-call-ask` or a [judge question](../tools/judge.md#sales-email-questions) warns, reread the line as the customer, and cut it if it sells or advises. The questions are `told_back`, `talks_down`, `benefit_pitch` and `pitch_email`.
 
+This page kind also drops checks that fail normal emails. `so-opener`, `weak_opening` and `weak_ending` don't run, two exclamation marks pass, and `modal_hedge` only warns.
+
 A clean check doesn't mean the email is fine. The question on the whole email finds cold-pitch writing, but it [missed 3 of 4 follow-ups a sender rejected](../tools/judge.md#sales-email-questions). No check can see that the customer already answered the question you ask, or that a closing question leaves the whole plan to them.
 
 ## Reader test

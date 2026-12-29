@@ -3,6 +3,10 @@
 <!-- inkling-waive-file numbers/number-opener: the section headings are dates, the way a changelog is read -->
 What changed in how an agent drives Inkling, newest first, so you can run `inkling whatsnew` and see only the entries you haven't seen yet.
 
+## 2026-12-29
+
+- `--mode message --page sales` no longer fails a normal email on its greeting, sign-off or tone: `weak_opening` and `weak_ending` are not asked, `narrator/so-opener` is off, two exclamation marks pass and `modal_hedge` warns. Other modes and pages work as before. See [sales emails](docs/process/sales-email.md#check).
+
 ## 2026-12-28
 
 - New page kind for emails to a customer or a lead who already knows you: `--mode message --page sales`, or `page: sales` in the front matter and the readers file. It adds the `sales` lint rules (`kept-thinking` and `pitch-denial` fail, `no-news-follow-up` and `empty-call-ask` warn) and judge questions that warn: `told_back`, `talks_down`, `benefit_pitch` and `pitch_email`. Message mode without `--page` works as before. See [sales emails](docs/process/sales-email.md).

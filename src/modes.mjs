@@ -21,7 +21,7 @@ export const MODES = {
     defaultPage: "work",
     pages: {
       work: { label: "people you work with: a chat, a thread reply, an internal note" },
-      sales: { label: "an email to a customer or a lead who already knows you: what is done, then one named person per ask, no pitch (docs/process/sales-email.md)" },
+      sales: { label: "an email to a customer or a lead who already knows you: what is done, then one named person per ask, no pitch (docs/process/sales-email.md)", exclamations: 2 },
     },
   },
   ads: {

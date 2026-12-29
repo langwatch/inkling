@@ -96,6 +96,8 @@ export const COPY_MODES = new Set(["ads", "x", "deck"]);
 export const ADVISORY = new Set(["unsurprising", "problem_opening"]);
 /** Per mode, flags that advise instead of failing. A spoken script's opening, ending and tagline questions disagreed with the owner on as many lines as they agreed. */
 export const MODE_ADVISORY = { script: new Set(["weak_opening", "weak_ending", "fragment_tagline"]) };
+/** Per page kind, flags that advise instead of failing. "I can help your team set up the scanners" is a plain offer in an email, and modal_hedge can't tell it from a soft claim. */
+export const PAGE_ADVISORY = { message: { sales: new Set(["modal_hedge"]) } };
 /** In a script, the opening and ending questions block only on a script of at least this many paragraphs: a single line or a short pair has no real opening or ending to judge. */
 export const SCRIPT_EDGE_PARAGRAPHS = 3;
 /** In a script, a tagline fragment blocks from this score; between its threshold and this, it advises. */
@@ -109,7 +111,7 @@ const CONTRAST_MODES = new Set(["script", "ads", "x", "deck", "landing"]);
  * Why a flag over its threshold advises instead of failing in this mode, or null when it fails.
  * `p` is the flag's score and `paragraphs` the number of paragraphs judged, for the script rules.
  */
-export function advisoryWhy(flag, mode, { p = null, paragraphs = null } = {}) {
+export function advisoryWhy(flag, mode, { p = null, paragraphs = null, page = null } = {}) {
   if (ADVISORY.has(flag)) return flag === "problem_opening" ? "advisory until calibrated" : "advisory until recalibrated";
   if (mode && COPY_FLAGS.has(flag) && !COPY_MODES.has(mode)) return `copy check, advisory in ${mode} mode`;
   if (mode === "script" && (flag === "weak_opening" || flag === "weak_ending")) {
@@ -117,6 +119,7 @@ export function advisoryWhy(flag, mode, { p = null, paragraphs = null } = {}) {
   }
   if (mode === "script" && flag === "fragment_tagline") return p != null && p >= SCRIPT_TAGLINE_BLOCK ? null : `advisory in script mode below ${SCRIPT_TAGLINE_BLOCK}`;
   if (mode && MODE_ADVISORY[mode]?.has(flag)) return `advisory in ${mode} mode`;
+  if (page && PAGE_ADVISORY[mode]?.[page]?.has(flag)) return `advisory on a ${page} page`;
   if (mode && flag === "context_gap" && !GAP_MODES.has(mode)) return `advisory in ${mode} mode`;
   if (mode && flag === "contrast_and" && !CONTRAST_MODES.has(mode)) return `advisory in ${mode} mode`;
   return null;
@@ -221,7 +224,7 @@ export function nearThreshold(report) {
  * `mode` turns the flags that advise in it into advisory ones; `owners` maps a source line to the
  * owner marker above it, and every flag on that line advises with the source named.
  */
-export function verdict(first, second = null, lines = null, { mode = null, owners = null } = {}) {
+export function verdict(first, second = null, lines = null, { mode = null, page = null, owners = null } = {}) {
   const a = scores(first);
   const b = second ? scores(second) : null;
   const fails = [], advisory = [];
@@ -237,7 +240,7 @@ export function verdict(first, second = null, lines = null, { mode = null, owner
         continue;
       }
       const owner = owners?.get(item.line);
-      const advise = hit && (owner ? `owner-written (${owner})` : advisoryWhy(flag, mode, { p, paragraphs: a.length }));
+      const advise = hit && (owner ? `owner-written (${owner})` : advisoryWhy(flag, mode, { p, paragraphs: a.length, page }));
       if (advise) {
         advisory.push({ ...item, why: advise });
         continue;
@@ -302,7 +305,8 @@ export function judgeText({ raw, file, mode, audience, context, firstScreen: lea
   const json5 = file.endsWith(".json");
   const { text, lines } = json5 ? { text: raw, lines: null } : lead ? firstScreen(raw) : judgeInput(raw);
   const front = json5 ? {} : parse(raw).frontmatter;
-  const args = judgeArgs({ file: json5 ? file : "-", mode, audience, context, json: true, copy: lead, lang: lang ?? front.lang?.value, page: page ?? front.page?.value });
+  const kind = page ?? front.page?.value;
+  const args = judgeArgs({ file: json5 ? file : "-", mode, audience, context, json: true, copy: lead, lang: lang ?? front.lang?.value, page: kind });
   const input = json5 ? undefined : text;
   const one = jevJson(args, input, key);
   if (one.error) return one;
@@ -310,7 +314,7 @@ export function judgeText({ raw, file, mode, audience, context, firstScreen: lea
   const two = near.length ? jevJson(args, input, key) : null;
   if (two?.error) return two;
   const owners = json5 || lead ? null : ownerLines(raw);
-  return { verdict: verdict(one.report, two?.report, lines, { mode, owners }), near, runs: [one.report, two?.report].filter(Boolean) };
+  return { verdict: verdict(one.report, two?.report, lines, { mode, page: kind, owners }), near, runs: [one.report, two?.report].filter(Boolean) };
 }
 
 export function runJudge({ file, mode, audience, context, json, stdin, firstScreen: lead = false, lang, page }) {

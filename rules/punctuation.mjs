@@ -68,14 +68,15 @@ export default [
   {
     id: "exclamation-marks",
     scope: "document",
-    check: (_unit, { doc }) => {
+    check: (_unit, { doc, settings }) => {
+      const allowed = settings.exclamations ?? 1;
       const hits = [];
       for (const block of doc.blocks)
         for (const s of block.sentences ?? [])
           for (const m of s.clean.matchAll(/!(?!=)/g)) hits.push({ block, index: s.start + m.index, match: "!" });
-      return hits.length > 1 ? hits.slice(1) : [];
+      return hits.slice(allowed);
     },
-    message: "More than one exclamation mark. One in a piece is plenty; the second is already stale.",
+    message: "Too many exclamation marks. One in a piece is plenty, two in a sales email (some news and a greeting).",
     fix: "Keep the one that carries a real reaction, turn the rest into full stops.",
     source: "Nexus writing-rules, Let reactions sound like reactions",
     examples: {
