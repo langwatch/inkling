@@ -101,7 +101,7 @@ With `--mode message --page sales` ([sales emails](../process/sales-email.md)), 
 
 | Flag | Yes for | No for | Warns at |
 | --- | --- | --- | --- |
-| `told_back` | telling the reader what they said, want or build, or praising it | answering what they asked, reporting a problem in their account | 0.65 |
+| `told_back` | telling the reader what they said, want or build, or praising it | answering what they asked, reporting a problem in their account | 0.45 |
 | `talks_down` | advice on how to do their own work that they did not ask for: "I'd pick your smallest warehouse" | a direct question, a proposed call, an answer to a bug they brought | 0.7 |
 | `benefit_pitch` | what a step or a product will do for them: "so you see how much time it saves" | a practical reason the sender needs, a plain step | 0.7 |
 | `pitch_email` | the whole email sounds like a salesperson | a short practical email, even one that asks for a call or a name | 0.6 |

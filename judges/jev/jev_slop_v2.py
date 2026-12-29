@@ -278,7 +278,7 @@ SALES_DEFS = {
         "today'); for feedback the reader asked for; or for an answer to a technical question or a bug the reader "
         "brought ('You can leave that field empty, the import skips it').",
 }
-SALES_THRESHOLDS = {"benefit_pitch": 0.7, "told_back": 0.65, "talks_down": 0.7}
+SALES_THRESHOLDS = {"benefit_pitch": 0.7, "told_back": 0.45, "talks_down": 0.7}
 SALES_Q = {k: "The text has the context before, then the sentence to judge. Judge only the sentence after "
            f"'Sentence:'. Answer yes only if it has this problem. {d}" for k, d in SALES_DEFS.items()}
 # The same page kind, asked once of the whole email.
