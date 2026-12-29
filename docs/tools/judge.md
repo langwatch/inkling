@@ -106,17 +106,17 @@ With `--mode message --page sales` ([sales emails](../process/sales-email.md)), 
 | `benefit_pitch` | what a step or a product will do for them: "so you see how much time it saves" | a practical reason the sender needs, a plain step | 0.7 |
 | `pitch_email` | the whole email sounds like a salesperson | a short practical email, even one that asks for a call or a name | 0.6 |
 
-**These judge scores are from the old rows and will be replaced by a rerun.** After the run below, 39 of the 97 lines in `calibration/jev-sales.jsonl` (19 of them held out) were replaced because they were close to examples inside the questions. The new lines have not been scored yet. The thresholds, also used for the private email counts, were picked on the old lines.
-
-Calibration on 2026-12-28 with `judges/jev/calibrate_narrator.py calibration/jev-sales.jsonl --set sales --split heldout`. The set has 97 invented lines, 50 labelled positive and 47 normal business lines with near misses. Thresholds were picked on the `tune` half. The last column adds `--approved calibration/regression.jsonl --approved docs/voice/reference.md`, 69 sentences that are not emails:
+Calibration on 2026-12-29 with `judges/jev/calibrate_narrator.py calibration/jev-sales.jsonl --set sales --split heldout`. The set has 97 invented lines, 50 labelled positive and 47 normal business lines with near misses, and none repeats an example from the questions. Thresholds were picked on the `tune` half before the held-out half was scored once. The last column adds `--approved calibration/regression.jsonl --approved docs/voice/reference.md`, 69 sentences that are not emails:
 
 | Question | Caught, held out | False flags on normal lines, held out | False flags on approved lines (highest score) |
 | --- | --- | --- | --- |
-| `told_back` | 4 of 8 (two more score 0.64) | 0 of 25 | 0 of 69 (0.61) |
-| `talks_down` | 8 of 8 | 0 of 25 | 3 of 69 (0.89) |
-| `benefit_pitch` | 9 of 9 | 0 of 25 | 0 of 69 (0.65) |
+| `told_back` | 6 of 8 | 0 of 25 | 1 of 69 (0.62) |
+| `talks_down` | 7 of 8 | 0 of 25 | 4 of 69 (0.91) |
+| `benefit_pitch` | 8 of 9 | 0 of 25 | 0 of 69 (0.67) |
 
-On private emails, whole and through `inkling check`, held-out half: 36 cold pitches, 28 emails a founder typed himself. None of it is in the repo:
+`told_back` moved from 0.65 to 0.45 on the `tune` half: it caught 4 of 8 lines at 0.65 and 7 of 8 at 0.45, and the highest normal line scored 0.15.
+
+On private emails, whole and through `inkling check`, held-out half: 36 cold pitches, 28 emails a founder typed himself. None of it is in the repo. All counts on private emails, here and in the next table, were taken with `told_back` at 0.65, so it can flag more of them now:
 
 | Question | Cold pitches flagged | Founder's own emails flagged |
 | --- | --- | --- |
@@ -125,13 +125,16 @@ On private emails, whole and through `inkling check`, held-out half: 36 cold pit
 | `told_back` | 4 of 36 | 0 of 28 |
 | `talks_down` | 1 of 36 | 0 of 28 |
 
-The 36 of 36 for `pitch_email` is on cold pitches. It does not show how the question does on follow-ups to people who know the sender, which is what this page kind is for:
+`pitch_email` finds cold-pitch writing but missed 3 of 4 rejected follow-ups, so a clean result does not mean the email is fine. These are private follow-ups to people who know the sender, run twice with the same result:
 
-| Question | Rejected follow-ups flagged |
-| --- | --- |
-| `pitch_email` | not measured yet |
+| Question | Rejected follow-ups flagged | Approved and sent follow-up flagged |
+| --- | --- | --- |
+| `pitch_email` | 1 of 4 | 0 of 1 |
+| any of the four sales questions | 2 of 4 | 0 of 1 |
 
-Jev flagged two of the 28 founder emails, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds, and because the follow-up lines are invented.
+That is a small set of 5 emails, too few to give a rate.
+
+Jev flagged two of the 28 founder emails, and both ask for something new instead of following up. The questions stay warnings because approved lines score too close to the thresholds or over them, and because the calibration lines are invented.
 
 A fifth question, for an email that leaves the whole plan to the reader ("How would you like to proceed?"), was left out: it caught 4 of 8 held-out lines and flagged one of the founder's own emails.
 

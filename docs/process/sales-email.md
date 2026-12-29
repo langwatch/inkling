@@ -27,7 +27,7 @@ Models write these like a cold pitch. They tell the customer what the customer s
 
 Could you send this email to another customer by changing the name and the company? Then it's spam. A good one names who does what, on which system, and what comes next.
 
-## Before and after
+## See one email before and after
 
 Both are invented. Before:
 
@@ -60,12 +60,12 @@ After:
 inkling check email.md --mode message --page sales
 ```
 
-Or put `page: sales` in the front matter. On top of the message checks, this page kind adds:
+Or put `page: sales` in the front matter. On top of the message checks, this page kind looks for sales writing:
 
-- the `sales` lint rules: `kept-thinking` and `pitch-denial` fail, `no-news-follow-up` and `empty-call-ask` warn;
-- [judge questions](../tools/judge.md#sales-email-questions) that warn: `told_back`, `talks_down`, `benefit_pitch` and `pitch_email`.
+- When `kept-thinking` or `pitch-denial` fails, cut the sentence. Both are stock sales phrases.
+- When `no-news-follow-up`, `empty-call-ask` or a [judge question](../tools/judge.md#sales-email-questions) warns, reread the line as the customer, and cut it if it sells or advises. The questions are `told_back`, `talks_down`, `benefit_pitch` and `pitch_email`.
 
-A clean check doesn't mean you read the thread. No check can see that the customer already answered the question you ask, or that a closing question leaves the whole plan to them.
+A clean check doesn't mean the email is fine. The question on the whole email finds cold-pitch writing, but it [missed 3 of 4 follow-ups a sender rejected](../tools/judge.md#sales-email-questions). No check can see that the customer already answered the question you ask, or that a closing question leaves the whole plan to them.
 
 ## Reader test
 
