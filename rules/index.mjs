@@ -17,6 +17,7 @@ import scriptVoice from "./script-voice.mjs";
 import landing from "./landing.mjs";
 import blog from "./blog.mjs";
 import headline from "./headline.mjs";
+import sales from "./sales.mjs";
 
 export const FAMILIES = {
   punctuation,
@@ -33,6 +34,7 @@ export const FAMILIES = {
   landing,
   blog,
   headline,
+  sales,
   slogan,
   script: [...script, ...scriptVoice],
   "house-langwatch": houseLangwatch,
